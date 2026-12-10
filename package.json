@@ -1,0 +1,12 @@
+{
+  "name": "tide-and-bite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test",
+    "accuracy": "node tools/accuracy-check.mjs 10",
+    "astro": "node tools/check-astro.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
