@@ -14,7 +14,7 @@ const THROTTLE_WAIT_MS = 70000;
 /** NOAA answered, but has no predictions of that kind for this station. Not a network failure. */
 export class NoData extends Error {}
 
-export const stats = { requests: 0, retries: 0, throttled: 0, cached: 0, firstThrottleAt: null };
+export const stats = { requests: 0, retries: 0, noDataRetries: 0, throttled: 0, cached: 0, firstThrottleAt: null };
 const t0 = Date.now();
 
 let inFlight = 0, lastStart = 0, pausedUntil = 0;
@@ -36,11 +36,11 @@ const release = () => { const next = queue.shift(); if (next) next(); else inFli
 // Local development only: TB_CACHE=1 keeps responses in .cache/ so repeated builds don't hit NOAA.
 const CACHE = process.env.TB_CACHE ? new URL('../.cache/', import.meta.url) : null;
 
-async function getJson(url) {
-  if (!CACHE) return getJsonLive(url);
+async function getJson(url, noDataTries = 1) {
+  if (!CACHE) return getJsonLive(url, noDataTries);
   const f = new URL(`${createHash('sha1').update(url).digest('hex')}.json`, CACHE);
   if (existsSync(f)) { stats.cached++; return JSON.parse(readFileSync(f, 'utf8')); }
-  const j = await getJsonLive(url);
+  const j = await getJsonLive(url, noDataTries);
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(f, JSON.stringify(j));
   return j;
@@ -62,13 +62,22 @@ async function once(url) {
   }
 }
 
-async function getJsonLive(url) {
+// NOAA sometimes answers "No Predictions data was found" for a station that does have
+// data (seen 2026-12-10 on Render: 8654400 and 9413450 failed, then answered fine).
+// High/low requests only go to stations already known to have data, so they get
+// noDataTries > 1 and wait before asking again. Curve requests keep 1: most subordinate
+// stations really have no 30-minute series.
+async function getJsonLive(url, noDataTries = 1) {
   let wait = 2000;
+  let noData = 0;
   for (let attempt = 1; attempt <= 8; attempt++) {
     const r = await once(url);
     if (r.json) {
-      if (r.json.error) throw new NoData(`${r.json.error.message} (${url})`);
-      return r.json;
+      if (!r.json.error) return r.json;
+      if (++noData >= noDataTries) throw new NoData(`${r.json.error.message} (${url})`);
+      stats.noDataRetries++;
+      await sleep(5000 * noData);
+      continue;
     }
     if (r.fatal) throw new Error(`NOAA ${r.fatal} for ${url}`);
     if (r.throttle) {
@@ -89,7 +98,7 @@ const base = (station, begin, hours) => `${API}?product=predictions&station=${st
 
 /** High/low predictions from `begin` (YYYY-MM-DD, station-local) for `hours` hours. */
 export async function hilo(station, begin, hours) {
-  return (await getJson(`${base(station, begin, hours)}&interval=hilo`)).predictions;
+  return (await getJson(`${base(station, begin, hours)}&interval=hilo`, 4)).predictions;
 }
 
 /** 30-minute predictions. Throws NoData for most subordinate stations, which only have high/low. */
