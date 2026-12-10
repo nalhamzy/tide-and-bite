@@ -1,0 +1,361 @@
+# Hand-picked beach towns and fishing spots. One line per place:
+#   Name|ST|lat,lon|station|aliases|note
+# lat,lon is optional: empty = the Census Gazetteer centroid for Name in ST.
+# station is optional: empty = the nearest NOAA prediction station.
+# Within each state, list the most-searched names first: when two places map to one station,
+# the first one gets the page and the others become "also covers" names on it.
+# Run `node tools/resolve-places.mjs` after editing; it writes data/places.json.
+
+# ---- Maine
+Bar Harbor|ME
+Kennebunkport|ME
+Ogunquit|ME
+Old Orchard Beach|ME
+Portland|ME
+Wells|ME|43.3220,-70.5800
+Boothbay Harbor|ME
+Camden|ME
+Eastport|ME
+
+# ---- New Hampshire
+Hampton Beach|NH|42.9060,-70.8120
+Rye|NH|43.0130,-70.7700
+Portsmouth|NH
+
+# ---- Massachusetts
+Cape Cod|MA|41.7350,-70.2800||Cape Cod Bay|Tides on Cape Cod differ a lot by side. This page is Cape Cod Bay (the north shore). For the south and outer shores, see Hyannis, Chatham and Provincetown below.
+Provincetown|MA
+Chatham|MA|41.6880,-69.9510
+Hyannis|MA|41.6530,-70.2830
+Falmouth|MA|41.5440,-70.6150
+Wellfleet|MA|41.9300,-70.0300
+Orleans|MA|41.7900,-69.9900
+Plymouth|MA|41.9590,-70.6670
+Duxbury|MA|42.0420,-70.6720
+Scituate|MA|42.1990,-70.7240
+Boston|MA
+Gloucester|MA
+Rockport|MA|42.6600,-70.6200
+Newburyport|MA
+Salem|MA
+Nantucket|MA
+Martha's Vineyard|MA|41.3890,-70.5130||Edgartown
+New Bedford|MA
+Plum Island|MA|42.7600,-70.8100
+
+# ---- Rhode Island
+Newport|RI
+Narragansett|RI|41.4320,-71.4560
+Westerly|RI|41.3300,-71.8100
+Watch Hill|RI|41.3100,-71.8560
+Block Island|RI|41.1740,-71.5560
+Point Judith|RI|41.3630,-71.4900
+
+# ---- Connecticut
+Mystic|CT
+New London|CT
+Old Saybrook|CT|41.2920,-72.3760
+Madison|CT|41.2790,-72.5990
+Greenwich|CT|41.0260,-73.6280
+New Haven|CT
+Stonington|CT|41.3360,-71.9060
+
+# ---- New York
+Montauk|NY
+Sag Harbor|NY
+Southampton|NY|40.8840,-72.3900
+East Hampton|NY|40.9630,-72.1850
+Fire Island|NY|40.6320,-73.2610||Ocean Beach, Kismet
+Jones Beach|NY|40.5960,-73.5100|8516385
+Long Beach|NY||8516881
+Rockaway Beach|NY|40.5840,-73.8160|8517394
+Coney Island|NY|40.5760,-73.9810
+Greenport|NY
+New York City|NY|40.7006,-74.0142||The Battery, Manhattan
+Sandy Hook|NJ|40.4670,-74.0090||Highlands
+
+# ---- New Jersey
+Cape May|NJ
+Wildwood|NJ
+Ocean City|NJ||8534836
+Atlantic City|NJ||8534720
+Long Beach Island|NJ|39.5600,-74.2430||Beach Haven
+Barnegat Light|NJ
+Seaside Heights|NJ||8533071
+Point Pleasant Beach|NJ
+Belmar|NJ||8532337
+Asbury Park|NJ||8532337
+Manasquan|NJ
+Stone Harbor|NJ
+Avalon|NJ||8535375
+Sea Isle City|NJ||8535375
+
+# ---- Delaware
+Rehoboth Beach|DE
+Bethany Beach|DE
+Lewes|DE
+
+# ---- Maryland
+Ocean City|MD||8570280|Fenwick Island
+Annapolis|MD
+Baltimore|MD
+Solomons|MD
+St. Michaels|MD
+Assateague Island|MD|38.2100,-75.1500
+
+# ---- Virginia
+Virginia Beach|VA||8639168
+Chincoteague|VA
+Norfolk|VA||8638610
+Cape Charles|VA
+Sandbridge|VA|36.7300,-75.9400
+Deltaville|VA
+Chesapeake Bay Bridge-Tunnel|VA|36.9670,-76.1130
+
+# ---- North Carolina
+Outer Banks|NC|35.9110,-75.5960||Nags Head, Kill Devil Hills|The Outer Banks run for more than 100 miles. This page uses Jennette's Pier in Nags Head; for the north and south ends, see Duck, Corolla, Hatteras and Ocracoke below.
+Kitty Hawk|NC
+Rodanthe|NC|35.5930,-75.4680|8652678
+Avon|NC|35.3520,-75.5100|8654400
+Buxton|NC|35.2670,-75.5420
+Hatteras|NC|35.2190,-75.6900
+Ocracoke|NC|35.1150,-75.9810|TEC2793
+Oregon Inlet|NC|35.7950,-75.5480
+Wrightsville Beach|NC
+Carolina Beach|NC
+Topsail Beach|NC||8657419
+Surf City|NC
+Emerald Isle|NC
+Atlantic Beach|NC
+Beaufort|NC
+Oak Island|NC
+Holden Beach|NC
+Ocean Isle Beach|NC||8659897
+Wilmington|NC
+
+# ---- South Carolina
+Myrtle Beach|SC||8661070
+North Myrtle Beach|SC||8660266||Cherry Grove
+Surfside Beach|SC||8661437
+Murrells Inlet|SC
+Pawleys Island|SC||8662006
+Charleston|SC||8665530
+Folly Beach|SC||TEC3127
+Isle of Palms|SC
+Sullivan's Island|SC|32.7630,-79.8370
+Kiawah Island|SC||TEC3127
+Edisto Beach|SC||8667630
+Hilton Head Island|SC||8669167
+Beaufort|SC
+Mount Pleasant|SC
+
+# ---- Georgia
+Tybee Island|GA
+Savannah|GA||8670681
+St. Simons Island|GA|31.1500,-81.3900
+Jekyll Island|GA||TEC3499
+Brunswick|GA
+
+# ---- Florida (Atlantic)
+Amelia Island|FL|30.6720,-81.4600|8720011|Fernandina Beach
+Jacksonville Beach|FL
+Mayport|FL|30.3960,-81.4290
+St. Augustine|FL
+Ponte Vedra Beach|FL|30.2390,-81.3850|8720291
+Flagler Beach|FL||||NOAA's nearest station is Smith Creek, on the Intracoastal Waterway behind the beach. Tides on the ocean beach can turn earlier than the times shown here.
+Daytona Beach|FL|29.2108,-81.0228|8721120
+New Smyrna Beach|FL
+Ponce Inlet|FL
+Cocoa Beach|FL
+Cape Canaveral|FL
+Melbourne Beach|FL||8721804
+Sebastian Inlet|FL|27.8610,-80.4480
+Vero Beach|FL||8722105
+Fort Pierce|FL
+Jupiter|FL||8722495
+Delray Beach|FL||8722670
+Boca Raton|FL||8722862
+Fort Lauderdale|FL||8722951
+Pompano Beach|FL||8722899
+Miami Beach|FL||8723178
+Miami|FL
+Key Biscayne|FL
+Key Largo|FL
+Islamorada|FL|24.9240,-80.6280
+Marathon|FL
+Key West|FL||8724580
+
+# ---- Florida (Gulf)
+Naples|FL||8725110
+Marco Island|FL
+Fort Myers Beach|FL
+Sanibel|FL||TEC4207
+Cape Coral|FL
+Boca Grande|FL|26.7500,-82.2620
+Englewood|FL
+Venice|FL||8725899
+Siesta Key|FL
+Sarasota|FL
+Anna Maria Island|FL|27.5310,-82.7330||Holmes Beach, Bradenton Beach
+St. Petersburg|FL||||Tampa Bay
+St. Pete Beach|FL
+Clearwater Beach|FL|27.9780,-82.8270
+Tampa|FL||8726667
+Homosassa|FL
+Crystal River|FL
+Cedar Key|FL
+Steinhatchee|FL
+Apalachicola|FL
+St. George Island|FL|29.6600,-84.8600|8728669
+Port St. Joe|FL||||Cape San Blas
+Panama City Beach|FL
+Destin|FL
+Navarre Beach|FL|30.3790,-86.8640
+Pensacola Beach|FL|30.3330,-87.1420|8729807
+Pensacola|FL
+Santa Rosa Beach|FL|30.3700,-86.2300|8729511|Seaside, 30A
+
+# ---- Alabama
+Gulf Shores|AL||8731269
+Orange Beach|AL||||Perdido Key
+Dauphin Island|AL||8735180
+Mobile|AL
+Fort Morgan|AL|30.2280,-88.0230
+
+# ---- Mississippi
+Biloxi|MS
+Gulfport|MS||8745557
+Bay St. Louis|MS
+Pascagoula|MS
+Ocean Springs|MS
+
+# ---- Louisiana
+Grand Isle|LA
+Venice|LA|29.2770,-89.3540
+Cocodrie|LA|29.2460,-90.6630
+Port Fourchon|LA|29.1140,-90.1990
+Cameron|LA|29.7980,-93.3250
+Hopedale|LA|29.8250,-89.6500
+New Orleans|LA|30.0270,-90.1130||Lake Pontchartrain
+
+# ---- Texas
+Galveston|TX|29.3013,-94.7977|8771510
+South Padre Island|TX||8779750
+Port Aransas|TX
+Corpus Christi|TX|27.8006,-97.3964|8775296
+Rockport|TX
+Port O'Connor|TX
+Surfside Beach|TX
+Freeport|TX
+Matagorda|TX|28.6900,-95.9670
+Port Isabel|TX
+Crystal Beach|TX|29.4700,-94.6400|8770971|Bolivar Peninsula
+Bob Hall Pier|TX|27.5800,-97.2170||North Padre Island
+
+# ---- California
+San Diego|CA||9410170
+La Jolla|CA|32.8670,-117.2570
+Oceanside|CA||||There is no NOAA prediction station in Oceanside. This page uses San Clemente, about 22 miles up the coast; tides along this stretch of coast run within minutes of each other.
+Carlsbad|CA
+Coronado|CA||TWC0405
+Mission Beach|CA|32.7710,-117.2520
+Dana Point|CA
+San Clemente|CA
+Laguna Beach|CA
+Newport Beach|CA
+Huntington Beach|CA||9410599
+Long Beach|CA||9410680
+San Pedro|CA|33.7200,-118.2720
+Redondo Beach|CA
+Manhattan Beach|CA
+Santa Monica|CA
+Oxnard|CA
+Ventura|CA|34.2750,-119.2290
+Santa Barbara|CA
+Pismo Beach|CA
+Morro Bay|CA
+Cambria|CA
+Carmel-by-the-Sea|CA
+Monterey|CA
+Santa Cruz|CA
+Half Moon Bay|CA
+Pacifica|CA||9414275
+San Francisco|CA|37.7749,-122.4194|9414290
+Point Reyes|CA|38.0700,-122.8800|9415020
+Bodega Bay|CA
+Mendocino|CA
+Fort Bragg|CA
+Eureka|CA||9418767
+Crescent City|CA
+Catalina Island|CA|33.3440,-118.3270||Avalon
+Stinson Beach|CA
+
+# ---- Oregon
+Brookings|OR
+Gold Beach|OR
+Port Orford|OR
+Bandon|OR
+Coos Bay|OR
+Florence|OR
+Yachats|OR
+Newport|OR
+Depoe Bay|OR
+Lincoln City|OR
+Pacific City|OR
+Tillamook|OR
+Cannon Beach|OR||9437540|Haystack Rock|There is no NOAA station on Cannon Beach itself. This page uses Garibaldi, about 23 miles south at the Tillamook Bay entrance. Times at Haystack Rock may differ, so leave a margin before walking out at low tide.
+Seaside|OR||TWC0881||There is no NOAA station in Seaside itself. This page uses Point Adams at the mouth of the Columbia River, the nearest station on the open coast.
+Astoria|OR||9439040
+
+# ---- Washington
+Seattle|WA||||Puget Sound
+Tacoma|WA
+Olympia|WA
+Everett|WA
+Bellingham|WA
+Anacortes|WA
+Port Townsend|WA
+Port Angeles|WA
+Neah Bay|WA
+La Push|WA|47.9090,-124.6360
+Westport|WA
+Ocean Shores|WA
+Long Beach|WA||9440581
+Ilwaco|WA
+Friday Harbor|WA
+
+# ---- Hawaii
+Honolulu|HI|21.3069,-157.8583|||Waikiki
+Lahaina|HI
+Kahului|HI
+Hilo|HI
+Kailua-Kona|HI|19.6400,-155.9969
+Lihue|HI||||Nawiliwili
+Hanalei|HI
+Kaneohe|HI
+Haleiwa|HI
+Kihei|HI
+
+# ---- Alaska
+Anchorage|AK|61.2180,-149.9000
+Seward|AK
+Homer|AK
+Juneau|AK|58.3019,-134.4197|9452210
+Ketchikan|AK
+Sitka|AK|57.0531,-135.3300|9451600
+Kodiak|AK
+Valdez|AK
+Whittier|AK
+Skagway|AK
+Cordova|AK
+Kenai|AK
+Ninilchik|AK
+Unalaska|AK||||Dutch Harbor
+
+# ---- Puerto Rico and the US Virgin Islands
+San Juan|PR|18.4590,-66.1160
+Fajardo|PR|18.3360,-65.6310
+Ponce|PR|17.9700,-66.6200
+Rincon|PR|18.3400,-67.2500
+Charlotte Amalie|VI|18.3360,-64.9300||St. Thomas
+Christiansted|VI|17.7470,-64.7030||St. Croix
