@@ -1,0 +1,109 @@
+// node src/build.mjs  -> dist/   (nightly on Render)
+// Fetches fresh NOAA predictions for every place. If NOAA fails, the build fails on purpose,
+// and Render keeps serving the last good build.
+import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { loadPlaces } from './geo.mjs';
+import { fetchRaw, computePlace, pageDay, curveWarnings } from './data.mjs';
+import { stats } from './noaa.mjs';
+import { setAssetVersion, abs } from './html.mjs';
+import { CSS } from './css.mjs';
+import { placePage } from './page-place.mjs';
+import { homePage, statePage, nearMePage, kingTidesPage, fishingTimesPage } from './page-hubs.mjs';
+import { howTidesWorkPage, howWeRatePage, aboutPage, privacyPage, notFoundPage } from './page-static.mjs';
+import { INDEXNOW_KEY, CURVE_SOURCE } from './config.mjs';
+
+const root = new URL('../', import.meta.url);
+const out = new URL('dist/', root);
+const t0 = Date.now();
+const now = Number(process.env.BUILD_NOW) || Date.now();
+const built = now;
+
+const places = loadPlaces();
+const nameCount = new Map();
+for (const p of places) nameCount.set(p.name, (nameCount.get(p.name) ?? 0) + 1);
+const dupNames = new Set([...nameCount].filter(([, n]) => n > 1).map(([k]) => k));
+
+// ---- data
+const datas = new Map();
+const saveFixture = (process.env.SAVE_FIXTURE ?? '').split(','); // e.g. SC/myrtle-beach -> test/fixtures/<state>-<slug>.json
+await Promise.all(places.map(async (p) => {
+  const day = pageDay(now, p.zone);
+  const raw = await fetchRaw(p, day);
+  const key = `${p.state}/${p.slug}`;
+  if (saveFixture.includes(key)) {
+    writeFileSync(new URL(`test/fixtures/${p.state}-${p.slug}.json`, root), JSON.stringify({ place: { ...p }, day, now, raw }));
+    console.log(`saved fixture for ${key}`);
+  }
+  datas.set(key, computePlace(p, day, raw));
+}));
+// Keep the source order (coast order) for every list.
+const ordered = new Map(places.map((p) => [`${p.state}/${p.slug}`, datas.get(`${p.state}/${p.slug}`)]));
+const tFetch = Date.now();
+
+// Scaled-content guard: every place page must carry its own numbers.
+const seen = new Map();
+for (const [k, d] of ordered) {
+  const sig = d.today.ext.map((e) => `${e.stamp}${e.v}`).join('|');
+  if (seen.has(sig)) throw new Error(`${k} and ${seen.get(sig)} have identical tide data: merge them into one page`);
+  seen.set(sig, k);
+}
+
+// ---- output
+if (existsSync(out)) rmSync(out, { recursive: true });
+mkdirSync(out, { recursive: true });
+cpSync(new URL('assets/', root), new URL('assets/', out), { recursive: true });
+cpSync(new URL('assets/favicon.svg', root), new URL('favicon.svg', out));
+setAssetVersion(createHash('sha1').update(readFileSync(new URL('assets/site.js', root))).digest('hex').slice(0, 8));
+if (Buffer.byteLength(CSS) > 15000) throw new Error(`inline CSS is ${Buffer.byteLength(CSS)} bytes; keep it under 15 KB`);
+
+const urls = [];
+const write = (path, html, { sitemap = true, priority = 0.5, freq = 'daily' } = {}) => {
+  const file = path.endsWith('/') ? `${path}index.html` : path;
+  const dest = new URL(`.${file}`, out);
+  mkdirSync(new URL('./', dest), { recursive: true });
+  writeFileSync(dest, html);
+  if (sitemap) urls.push({ loc: abs(path), priority, freq, file: dest });
+};
+
+const ctx = { datas: ordered, dupNames, built };
+write('/', homePage(ctx), { priority: 1 });
+for (const st of [...new Set(places.map((p) => p.state))]) {
+  const any = places.find((p) => p.state === st);
+  write(`/tides/${any.stateSlug}/`, statePage({ ...ctx, st }), { priority: 0.8 });
+}
+for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built }), { priority: 0.7 });
+write('/tides-near-me/', nearMePage(ctx), { priority: 0.8, freq: 'monthly' });
+write('/king-tides/', kingTidesPage(ctx), { priority: 0.7 });
+write('/fishing-times/', fishingTimesPage(ctx), { priority: 0.7 });
+write('/how-tides-work/', howTidesWorkPage(ctx), { priority: 0.4, freq: 'monthly' });
+write('/how-we-rate-fishing-times/', howWeRatePage(ctx), { priority: 0.4, freq: 'monthly' });
+write('/about/', aboutPage({ ...ctx, count: places.length }), { priority: 0.3, freq: 'monthly' });
+write('/privacy/', privacyPage(ctx), { priority: 0.1, freq: 'yearly' });
+write('/404.html', notFoundPage(ctx), { sitemap: false });
+
+// Search data for the browser: [name, state, path, lat, lon, also-covers, state name]
+mkdirSync(new URL('data/', out), { recursive: true });
+writeFileSync(new URL('data/places.json', out), JSON.stringify(places.map((p) => [p.name, p.state, p.path, p.lat, p.lon, [...p.aliases, ...p.also].join(', '), p.stateName])));
+cpSync(new URL('data/zips.json', root), new URL('data/zips.json', out));
+
+const day = new Date(now).toISOString();
+writeFileSync(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u.loc}</loc><lastmod>${day}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(new URL('robots.txt', out), `User-agent: *\nAllow: /\nSitemap: ${abs('/sitemap.xml')}\n`);
+writeFileSync(new URL(`${INDEXNOW_KEY}.txt`, out), INDEXNOW_KEY);
+
+// Refuse to deploy a page with template holes in it, or a description over the limit.
+let bytes = 0;
+for (const u of [...urls, { file: new URL('404.html', out) }]) {
+  const html = readFileSync(u.file, 'utf8');
+  bytes += html.length;
+  const visible = html.replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
+  const bad = visible.match(/undefined|NaN|\[object Object\]|Infinity/);
+  if (bad) { console.error(`template hole "${bad[0]}" in ${u.loc ?? '/404.html'}`); process.exit(1); }
+  const desc = html.match(/<meta name="description" content="([^"]*)"/)[1].replace(/&[a-z#0-9]+;/g, 'x');
+  if (desc.length > 155) { console.error(`description over 155 chars in ${u.loc}`); process.exit(1); }
+}
+
+const secs = (ms) => (ms / 1000).toFixed(1);
+console.log(`built ${urls.length} pages (+404) in ${secs(Date.now() - t0)}s (NOAA ${secs(tFetch - t0)}s) · ${places.length} places · curve ${CURVE_SOURCE}, ${[...ordered.values()].filter((d) => d.curveFrom === 'noaa').length} NOAA curves · NOAA ${JSON.stringify(stats)} · avg page ${Math.round(bytes / (urls.length + 1) / 1024)} KB`);
+for (const w of curveWarnings) console.warn(`warning: ${w}`);
