@@ -60,14 +60,14 @@ ${ld}${ads}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="${href('/')}">${LOGO}${esc(SITE.name)}</a>
-<nav class="nav" aria-label="Main"><a href="${href('/tides-near-me/')}">Near me</a><a href="${href('/fishing-times/')}">Fishing times</a><a href="${href('/king-tides/')}">King tides</a></nav>
+<nav class="nav" aria-label="Main"><a href="${href('/tides-near-me/')}">Near me</a><a href="${href('/fishing-times/')}">Fishing times</a><a href="${href('/king-tides/')}">King tides</a><a href="${href('/guides/')}">Guides</a></nav>
 </div></header>
 <main id="main" class="wrap">
 ${crumbHtml}
 ${body}
 </main>
 <footer class="foot"><div class="wrap">
-<nav aria-label="Footer"><a href="${href('/')}">All places</a><a href="${href('/tides-near-me/')}">Tides near me</a><a href="${href('/fishing-times/')}">Best fishing times today</a><a href="${href('/king-tides/')}">King tides</a><a href="${href('/how-tides-work/')}">How tides work</a><a href="${href('/how-we-rate-fishing-times/')}">How we rate fishing times</a><a href="${href('/about/')}">About</a><a href="${href('/privacy/')}">Privacy</a></nav>
+<nav aria-label="Footer"><a href="${href('/')}">All places</a><a href="${href('/tides-near-me/')}">Tides near me</a><a href="${href('/fishing-times/')}">Best fishing times today</a><a href="${href('/king-tides/')}">King tides</a><a href="${href('/guides/')}">Guides</a><a href="${href('/how-tides-work/')}">How tides work</a><a href="${href('/how-we-rate-fishing-times/')}">How we rate fishing times</a><a href="${href('/about/')}">About</a><a href="${href('/privacy/')}">Privacy</a></nav>
 <p>Tide predictions: NOAA National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS). Rebuilt every night. Not for navigation.</p>
 <p>© ${new Date(built).getUTCFullYear()} Ideal Intelligence.</p>
 </div></footer>

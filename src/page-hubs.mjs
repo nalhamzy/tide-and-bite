@@ -16,7 +16,7 @@ const searchBox = (id = 'q') => `<form class="search" role="search" onsubmit="re
 
 const todayHighs = (d) => d.today.ext.filter((e) => e.type === 'H').map((e) => clock(e.t, d.p.zone)).join(', ');
 
-export function homePage({ datas, dupNames, built }) {
+export function homePage({ datas, dupNames, built, guides = [] }) {
   const all = [...datas.values()];
   const pop = POPULAR.map((k) => datas.get(k)).filter(Boolean);
   const big = all.reduce((a, b) => (b.week.maxSwing > a.week.maxSwing ? b : a));
@@ -46,6 +46,7 @@ export function homePage({ datas, dupNames, built }) {
 <ul class="places">${pop.map((d) => `<li><a href="${href(d.p.path)}">${esc(d.p.name)}, ${d.p.state}</a><span class="r">high ${todayHighs(d)}</span></li>`).join('')}</ul>
 <h2>Tide charts by state</h2>
 ${regions}
+${guides.length ? `<h2>Guides</h2>\n<ul class="guides">${guides.slice(0, 6).map((g) => `<li><a href="${href(g.path)}">${esc(g.nav)}</a> <span class="muted small">${esc(g.dek)}</span></li>`).join('')}</ul>\n<p><a href="${href('/guides/')}">All guides</a></p>` : ''}
 <h2>More</h2>
 <ul class="list"><li><a href="${href('/king-tides/')}">King tides: the highest tides of the next 60 days</a></li><li><a href="${href('/fishing-times/')}">Best fishing times today, everywhere</a></li><li><a href="${href('/how-tides-work/')}">How tides work</a></li><li><a href="${href('/how-we-rate-fishing-times/')}">How we rate fishing times</a></li></ul>`;
 

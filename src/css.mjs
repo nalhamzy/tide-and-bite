@@ -51,6 +51,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .stat b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}.stat span{font-size:.8rem;color:var(--muted)}
 .week td{font-variant-numeric:tabular-nums}.week .d{white-space:nowrap;font-weight:600}
 .list{list-style:none;padding:0;margin:0;columns:2;column-gap:20px}.list li{break-inside:avoid;padding:4px 0}
+.guides{list-style:none;padding:0;margin:0}.guides li{padding:6px 0}.guides a{font-weight:600}.lede{font-size:1.08rem}
 .places{list-style:none;padding:0;margin:0}.places li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .places .r{color:var(--muted);font-size:.9rem;text-align:right;font-variant-numeric:tabular-nums}
 .charter{background:var(--sea-soft);border-radius:12px;padding:14px 16px;margin:18px 0}

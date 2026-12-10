@@ -11,6 +11,7 @@ import { CSS } from './css.mjs';
 import { placePage } from './page-place.mjs';
 import { homePage, statePage, nearMePage, kingTidesPage, fishingTimesPage } from './page-hubs.mjs';
 import { howTidesWorkPage, howWeRatePage, aboutPage, privacyPage, notFoundPage } from './page-static.mjs';
+import { loadGuides, guidePage, guidesIndexPage, guidesFor } from './page-guides.mjs';
 import { INDEXNOW_KEY, CURVE_SOURCE } from './config.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -66,13 +67,16 @@ const write = (path, html, { sitemap = true, priority = 0.5, freq = 'daily' } = 
   if (sitemap) urls.push({ loc: abs(path), priority, freq, file: dest });
 };
 
-const ctx = { datas: ordered, dupNames, built };
+const guides = await loadGuides();
+const ctx = { datas: ordered, dupNames, built, guides };
 write('/', homePage(ctx), { priority: 1 });
 for (const st of [...new Set(places.map((p) => p.state))]) {
   const any = places.find((p) => p.state === st);
   write(`/tides/${any.stateSlug}/`, statePage({ ...ctx, st }), { priority: 0.8 });
 }
-for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built }), { priority: 0.7 });
+for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built, guides: guidesFor(d.p, guides) }), { priority: 0.7 });
+write('/guides/', guidesIndexPage(ctx), { priority: 0.7 });
+for (const g of guides) write(g.path, guidePage({ g, guides, ctx }), { priority: 0.7, freq: g.live ? 'daily' : 'weekly' });
 write('/tides-near-me/', nearMePage(ctx), { priority: 0.8, freq: 'monthly' });
 write('/king-tides/', kingTidesPage(ctx), { priority: 0.7 });
 write('/fishing-times/', fishingTimesPage(ctx), { priority: 0.7 });
@@ -105,5 +109,6 @@ for (const u of [...urls, { file: new URL('404.html', out) }]) {
 }
 
 const secs = (ms) => (ms / 1000).toFixed(1);
-console.log(`built ${urls.length} pages (+404) in ${secs(Date.now() - t0)}s (NOAA ${secs(tFetch - t0)}s) · ${places.length} places · curve ${CURVE_SOURCE}, ${[...ordered.values()].filter((d) => d.curveFrom === 'noaa').length} NOAA curves · NOAA ${JSON.stringify(stats)} · avg page ${Math.round(bytes / (urls.length + 1) / 1024)} KB`);
+writeFileSync(new URL('data/guides.json', out), JSON.stringify(guides.map((g) => ({ slug: g.slug, path: g.path, published: g.published, updated: g.updated }))));
+console.log(`built ${urls.length} pages (+404, ${guides.length} guides) in ${secs(Date.now() - t0)}s (NOAA ${secs(tFetch - t0)}s) · ${places.length} places · curve ${CURVE_SOURCE}, ${[...ordered.values()].filter((d) => d.curveFrom === 'noaa').length} NOAA curves · NOAA ${JSON.stringify(stats)} · avg page ${Math.round(bytes / (urls.length + 1) / 1024)} KB`);
 for (const w of curveWarnings) console.warn(`warning: ${w}`);

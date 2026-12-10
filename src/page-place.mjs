@@ -33,7 +33,7 @@ function tideSummary(ext, zone) {
   return { h, l };
 }
 
-export function placePage({ d, all, dupNames, built }) {
+export function placePage({ d, all, dupNames, built, guides = [] }) {
   const { p, today, days, king, week } = d;
   const z = p.zone;
   const name = displayName(p, dupNames);
@@ -137,7 +137,8 @@ ${faqHtml(qa)}
 
 <h2>Tides near ${esc(name)}</h2>
 <ul class="places">${near.map(({ q, mi }) => `<li><a href="${href(q.path)}">${esc(displayName(q, dupNames))}</a><span class="r">${mi.toFixed(0)} mi</span></li>`).join('')}</ul>
-<p><a href="${href(`/tides/${p.stateSlug}/`)}">All ${esc(p.stateName)} tide charts</a></p>`;
+<p><a href="${href(`/tides/${p.stateSlug}/`)}">All ${esc(p.stateName)} tide charts</a></p>
+${guides.length ? `<h2>Guides</h2>\n<ul class="guides">${guides.map((g) => `<li><a href="${href(g.path)}">${esc(g.nav)}</a> <span class="muted small">${esc(g.dek)}</span></li>`).join('')}</ul>` : ''}`;
 
   return layout({
     title, description, path: p.path, body, built, data,
