@@ -69,23 +69,31 @@ Switched off today: ads, both affiliate IDs. The charter and boat links already 
 
 ## Hosting and the nightly rebuild
 
-Planned: a free Render static site. Build command `node --test && node src/build.mjs`, publish folder `dist`, `NODE_VERSION` 22. Every push to `main` deploys.
+Live since 2026-12-10 at https://tide-and-bite.onrender.com: a free Render static site, service `srv-dcdckoou01pc73ci2hk0`. Its settings:
+- build command `node --test && node src/build.mjs`;
+- publish folder `dist`;
+- environment: `NODE_VERSION` 22, `CURVE_SOURCE=cosine`, `SITE_URL`.
 
-The pages only change when the site rebuilds, so something must trigger a deploy once a night, about 03:00 US Eastern (12:00 Oman). `IdealIntelligenceMobileApps/ops/growth/tide-and-bite/rebuild.ps1` does that through the Render deploy API with the key in `studio-secrets/render-api.env` (never printed or committed), like aurorama-web's hourly script. Fill in `$ServiceId` once the Render site exists. On Sundays it also refreshes the station list and logs a warning if a station vanished; it never commits or pushes.
+Every push to `main` deploys; the first deploy took 2 minutes.
+
+The pages only change when the site rebuilds, so something must trigger a deploy once a night, about 03:00 US Eastern (12:00 Oman). `IdealIntelligenceMobileApps/ops/growth/tide-and-bite/rebuild.ps1` does that through the Render deploy API with the key in `studio-secrets/render-api.env` (never printed or committed), like aurorama-web's hourly script. The Windows task "Tide and Bite nightly rebuild" runs it daily at 12:00 Oman time. On Sundays it also refreshes the station list and logs a warning if a station vanished; it never commits or pushes.
 
 **The Windows scheduled task only runs while the PC is on.** If the PC is off, the site keeps yesterday's pages, and the page script tells visitors the page was built for an earlier day. A server-side trigger is the better later option: a Render cron job calling the deploy hook (paid), a GitHub Actions schedule calling the deploy hook (free; needs the hook URL as a repo secret), or building in GitHub Actions and serving from GitHub Pages, which needs no Render build minutes at all.
 
-**Build minutes:** a full build without the cache took 168 s on 2026-12-10 (473 NOAA requests, no throttling). Add clone and tests and that is about 3–3.5 billed minutes a night, so about 100 minutes a month. Render's free workspace has 500 build minutes a month, and aurorama-web already uses about 400 of them with its hourly builds. Together they would be at or just over the limit. Ways out, cheapest first:
-- set `CURVE_SOURCE=cosine` (292 requests, about 2 minutes, so about 60 a month);
+**Build minutes:** a full build without the cache took 168 s on 2026-12-10 (473 NOAA requests, no throttling). Add clone and tests and that is about 3–3.5 billed minutes a night, so about 100 minutes a month. Render's free workspace has 500 build minutes a month, and aurorama-web already uses about 400 of them with its hourly builds. Together they would be at or just over the limit. So production runs with `CURVE_SOURCE=cosine`: 292 requests and a 2-minute deploy, so about 60 minutes a month. If minutes run short anyway, the options are:
 - build aurorama-web less often;
 - build in GitHub Actions and serve from GitHub Pages, which uses no Render minutes and doesn't need the PC.
 
-## Owner steps (not done; each needs the owner's yes)
+## Launch steps
 
-1. Create the public GitHub repo `nalhamzy/tide-and-bite` and the Render static site (publishing makes the site public).
-2. Create the Windows scheduled task for the nightly rebuild (or pick a server-side trigger).
-3. Add the site to Google Search Console, set `GSC_TOKEN`, submit `sitemap.xml`; then `node tools/indexnow.mjs --all`.
-4. Later, and only by the owner: buy a domain, join FishingBooker / Getmyboat (check they pay out to Oman), apply for AdSense.
+Done 2026-12-10:
+- the public repo `nalhamzy/tide-and-bite`;
+- the Render site;
+- the nightly task;
+- Search Console (`GSC_TOKEN` on Render), with the sitemap submitted;
+- IndexNow pinged.
+
+Later, and only by the owner: buy a domain, join FishingBooker / Getmyboat (check they pay out to Oman), apply for AdSense.
 
 ## Keep/stop line
 
