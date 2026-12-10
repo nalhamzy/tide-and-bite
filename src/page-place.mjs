@@ -88,7 +88,9 @@ export function placePage({ d, all, dupNames, built }) {
     : `a NOAA subordinate station: NOAA works out its times and heights from a nearby reference station${station.ref ? ` (${esc(station.ref)})` : ''}`;
   const curveNote = d.curveFrom === 'noaa'
     ? 'The curve uses NOAA\'s 30-minute predictions.'
-    : 'NOAA publishes only high and low times for this station, so the curve between them is drawn with the standard half-cosine shape. The times and heights of the highs and lows are NOAA\'s own.';
+    : station.curve
+      ? 'The curve between the highs and lows is drawn with the standard half-cosine shape, so the height at a given minute is approximate. The times and heights of the highs and lows are NOAA\'s own.'
+      : 'NOAA publishes only high and low times for this station, so the curve between them is drawn with the standard half-cosine shape. The times and heights of the highs and lows are NOAA\'s own.';
 
   // Data for the page script: the "now" marker and the countdown to the next tide.
   const upcoming = d.ext.filter((e) => e.t >= today.start && e.t < days.at(-1).end)
