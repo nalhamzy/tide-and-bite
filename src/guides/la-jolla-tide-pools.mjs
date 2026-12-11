@@ -44,7 +44,7 @@ export default {
   h1: 'La Jolla tide pools and Cabrillo: the best low tides this month',
   lede: 'The La Jolla tide pools and the Cabrillo tidepools on Point Loma are San Diego’s best-known places to see sea stars, anemones and octopus, but only at a low tide, and only on the right days. Below are the exact days and times in the next 30 days when the tide is low enough in daylight at each, computed every night from NOAA predictions, followed by where the pools are and the rules that protect them.',
   places: (p) => p.state === 'CA' && ['la-jolla', 'san-diego', 'coronado'].includes(p.slug),
-  related: ['tide-pools-near-me'],
+  related: ['tide-pools-near-me', 'spring-tide-vs-neap-tide'],
   live: (k) => {
     const lj = k.get('CA/la-jolla'), pl = k.get('CA/coronado');
     const ljRows = lowsInDaylight(lj).filter((e) => e.v <= LJ_MAX);
