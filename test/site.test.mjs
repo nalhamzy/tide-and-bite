@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sunTimes, moonIllumination, phaseName } from '../src/astro.mjs';
+import { sunTimes, moonIllumination, phaseName, moonPhases } from '../src/astro.mjs';
 import { parseHilo, cosineCurve, movingWindows } from '../src/tides.mjs';
 import { localToUtc, clock } from '../src/time.mjs';
 import { loadPlaces } from '../src/geo.mjs';
@@ -32,6 +32,20 @@ test('moon phase: new moon on 2026-12-09, full moon on 2026-12-24 (UTC)', () => 
   assert.ok(moonIllumination(Date.UTC(2026, 11, 9, 12)).fraction < 0.03);
   assert.ok(moonIllumination(Date.UTC(2026, 11, 24, 2)).fraction > 0.97);
   assert.equal(phaseName(moonIllumination(Date.UTC(2026, 11, 17, 12)).phase), 'First quarter');
+});
+
+test('principal moon phases match the US Naval Observatory to within 2 minutes', () => {
+  // USNO API (aa.usno.navy.mil/api/moon/phases), fetched 2026-12-12; times UTC.
+  const usno = [['Last quarter', '2026-12-01T06:08Z'], ['New moon', '2026-12-09T00:52Z'], ['First quarter', '2026-12-17T05:42Z'],
+    ['Full moon', '2026-12-24T01:28Z'], ['Last quarter', '2026-12-30T18:59Z'], ['New moon', '2027-01-07T20:24Z'],
+    ['First quarter', '2027-01-15T20:34Z'], ['Full moon', '2027-01-22T12:17Z'], ['Last quarter', '2027-01-29T10:55Z'], ['New moon', '2027-02-06T15:56Z']];
+  const got = moonPhases(Date.parse('2026-11-30T00:00Z'), Date.parse('2027-02-07T00:00Z'));
+  assert.equal(got.length, usno.length);
+  got.forEach((p, i) => {
+    assert.equal(p.name, usno[i][0]);
+    const diff = Math.abs(p.t - Date.parse(usno[i][1])) / 60000;
+    assert.ok(diff <= 2, `${usno[i][0]} ${usno[i][1]}: off by ${diff.toFixed(1)} min`);
+  });
 });
 
 test('sun times exist in Alaska in December, and are null where the sun never rises', () => {

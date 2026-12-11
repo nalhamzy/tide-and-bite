@@ -176,3 +176,53 @@ export function moonTransits(start, end, lon) {
   }
   return out;
 }
+
+// ---- principal moon phases (new, first quarter, full, last quarter)
+// Jean Meeus, "Astronomical Algorithms" (2nd ed.), chapter 49, without the small planetary terms:
+// good to a minute or two. (The SunCalc phase above can be off by an hour or more at the exact instant.)
+const PHASE_NAMES = ['New moon', 'First quarter', 'Full moon', 'Last quarter'];
+function phaseInstant(k) {
+  const T = k / 1236.85, T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+  const q = Math.round((k - Math.floor(k)) * 4) % 4; // 0 new, 1 first quarter, 2 full, 3 last quarter
+  let jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * T2 - 0.00000015 * T3 + 0.00000000073 * T4;
+  const E = 1 - 0.002516 * T - 0.0000074 * T2;
+  const M = rad * (2.5534 + 29.1053567 * k - 0.0000014 * T2 - 0.00000011 * T3);
+  const Mp = rad * (201.5643 + 385.81693528 * k + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4);
+  const F = rad * (160.7108 + 390.67050284 * k - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4);
+  const Om = rad * (124.7746 - 1.56375588 * k + 0.0020672 * T2 + 0.00000215 * T3);
+  if (q === 0 || q === 2) {
+    const c = q === 0
+      ? [-0.4072, 0.17241, 0.01608, 0.01039, 0.00739, -0.00514, 0.00208]
+      : [-0.40614, 0.17302, 0.01614, 0.01043, 0.00734, -0.00515, 0.00209];
+    jde += c[0] * sin(Mp) + c[1] * E * sin(M) + c[2] * sin(2 * Mp) + c[3] * sin(2 * F) + c[4] * E * sin(Mp - M)
+      + c[5] * E * sin(Mp + M) + c[6] * E * E * sin(2 * M) - 0.00111 * sin(Mp - 2 * F) - 0.00057 * sin(Mp + 2 * F)
+      + 0.00056 * E * sin(2 * Mp + M) - 0.00042 * sin(3 * Mp) + 0.00042 * E * sin(M + 2 * F) + 0.00038 * E * sin(M - 2 * F)
+      - 0.00024 * E * sin(2 * Mp - M) - 0.00017 * sin(Om) - 0.00007 * sin(Mp + 2 * M) + 0.00004 * sin(2 * Mp - 2 * F)
+      + 0.00004 * sin(3 * M) + 0.00003 * sin(Mp + M - 2 * F) + 0.00003 * sin(2 * Mp + 2 * F) - 0.00003 * sin(Mp + M + 2 * F)
+      + 0.00003 * sin(Mp - M + 2 * F) - 0.00002 * sin(Mp - M - 2 * F) - 0.00002 * sin(3 * Mp + M) + 0.00002 * sin(4 * Mp);
+  } else {
+    jde += -0.62801 * sin(Mp) + 0.17172 * E * sin(M) - 0.01183 * E * sin(Mp + M) + 0.00862 * sin(2 * Mp)
+      + 0.00804 * sin(2 * F) + 0.00454 * E * sin(Mp - M) + 0.00204 * E * E * sin(2 * M) - 0.0018 * sin(Mp - 2 * F)
+      - 0.0007 * sin(Mp + 2 * F) - 0.0004 * sin(3 * Mp) - 0.00034 * E * sin(2 * Mp - M) + 0.00032 * E * sin(M + 2 * F)
+      + 0.00032 * E * sin(M - 2 * F) - 0.00028 * E * E * sin(Mp + 2 * M) + 0.00027 * E * sin(2 * Mp + M)
+      - 0.00017 * sin(Om) - 0.00005 * sin(Mp - M - 2 * F) + 0.00004 * sin(2 * Mp + 2 * F) - 0.00004 * sin(Mp + M + 2 * F)
+      + 0.00004 * sin(Mp - 2 * M) + 0.00003 * sin(Mp + M - 2 * F) + 0.00003 * sin(3 * M) + 0.00002 * sin(2 * Mp - 2 * F)
+      + 0.00002 * sin(Mp - M + 2 * F) - 0.00002 * sin(3 * Mp + M);
+    const W = 0.00306 - 0.00038 * E * cos(M) + 0.00026 * cos(Mp) - 0.00002 * cos(Mp - M) + 0.00002 * cos(Mp + M) + 0.00002 * cos(2 * F);
+    jde += q === 1 ? W : -W;
+  }
+  return { t: Math.round(fromJulian(jde) - DT), name: PHASE_NAMES[q], quarter: q };
+}
+
+/** New, first-quarter, full and last-quarter moon instants between `from` and `to` (UTC ms), in time order. */
+export function moonPhases(from, to) {
+  const year = 2000 + toDays(from) / 365.25;
+  let k = Math.floor((year - 2000) * 12.3685) - 1;
+  const out = [];
+  for (;; k += 0.25) {
+    const p = phaseInstant(k);
+    if (p.t > to) break;
+    if (p.t >= from) out.push(p);
+  }
+  return out;
+}
