@@ -12,9 +12,10 @@
 //   related?: [slugs]              other guides to link
 //   places?: (p) => boolean        place pages that should link to this guide
 //   stations?: [ids]               extra NOAA stations to fetch; read them with k.station(id, zone)
+//   currents?: [ids]               NOAA tidal current stations to fetch; read them with k.current(id, zone)
 import { readdirSync } from 'node:fs';
 import { layout, esc, href, abs, rating, faqLd, faqHtml, adSlot, TITLE_MAX, DESC_MAX } from './html.mjs';
-import { clock, shortDate, longDate, monthDay } from './time.mjs';
+import { clock, shortDate, longDate, monthDay, localToUtc } from './time.mjs';
 import { ft, parseHilo } from './tides.mjs';
 import { RATING_WORD } from './fishing.mjs';
 import { displayName, windowLine } from './page-place.mjs';
@@ -55,7 +56,7 @@ function placeTable(ds, dupNames, { lows = true } = {}) {
 }
 
 /** Helpers handed to every guide's live(), sections() and faq(). */
-function kit({ datas, dupNames, built, stationsRaw = new Map() }) {
+function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = new Map() }) {
   const all = [...datas.values()];
   return {
     all, datas, dupNames, built, day: all[0].day,
@@ -68,6 +69,14 @@ function kit({ datas, dupNames, built, stationsRaw = new Map() }) {
     station: (id, zone) => {
       if (!stationsRaw.has(id)) throw new Error(`station ${id} was not fetched: list it in the guide's stations`);
       return parseHilo(stationsRaw.get(id), zone);
+    },
+    /** Max flood / max ebb / slack rows of a current station the guide listed in `currents`: [{ t, stamp, type, knots }]. */
+    current: (id, zone) => {
+      if (!currentsRaw.has(id)) throw new Error(`current station ${id} was not fetched: list it in the guide's currents`);
+      return currentsRaw.get(id).map((r) => {
+        if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(r.Time) || !['flood', 'ebb', 'slack'].includes(r.Type)) throw new Error(`current ${id}: bad row ${JSON.stringify(r)}`);
+        return { t: localToUtc(r.Time, zone), stamp: r.Time, type: r.Type, knots: Number(r.Velocity_Major) };
+      });
     },
   };
 }

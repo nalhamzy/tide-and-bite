@@ -101,6 +101,17 @@ export async function hilo(station, begin, hours) {
   return (await getJson(`${base(station, begin, hours)}&interval=hilo`, 4)).predictions;
 }
 
+/**
+ * Tidal current predictions: each maximum flood, maximum ebb and slack water, from `begin` for `hours` hours,
+ * at the station's default depth. Returns NOAA's rows: { Type: 'flood'|'ebb'|'slack', Time, Velocity_Major, ... }.
+ */
+export async function currents(station, begin, hours) {
+  const url = `${API}?product=currents_predictions&station=${station}&begin_date=${ymd(begin)}&range=${hours}&interval=MAX_SLACK&units=english&time_zone=lst_ldt&format=json&application=${APP}`;
+  const j = await getJson(url, 4);
+  if (!Array.isArray(j.current_predictions?.cp)) throw new Error(`NOAA currents: no rows for ${station}`);
+  return j.current_predictions.cp;
+}
+
 /** 30-minute predictions. Throws NoData for most subordinate stations, which only have high/low. */
 export async function curve(station, begin, hours) {
   return (await getJson(`${base(station, begin, hours)}&interval=30`)).predictions;
