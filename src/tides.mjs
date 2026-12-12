@@ -56,4 +56,4 @@ export function movingWindows(ext) {
 }
 
 export const between = (ext, start, end) => ext.filter((e) => e.t >= start && e.t < end);
-export const ft = (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} ft`;
+export const ft = (v) => { const r = Math.round(v * 10) / 10; return `${r < 0 ? '−' : ''}${Math.abs(r).toFixed(1)} ft`; }; // no "−0.0 ft"
