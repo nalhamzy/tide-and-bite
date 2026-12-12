@@ -6,10 +6,10 @@ const page = (path, crumb, title, description, body, built) => layout({ title, d
 const H = 36e5;
 
 export function howTidesWorkPage({ built }) {
-  return page('/how-tides-work/', 'How tides work', 'How Tides Work: High, Low, Spring and King Tides',
-    'Why the sea rises and falls twice a day, why tides differ from town to town, what spring, neap and king tides are, and how to read a tide chart.', `
-<h1>How tides work</h1>
-<p>The moon pulls on the ocean a little harder on the side of the Earth that faces it, and a little less on the far side. That makes two bulges of water. As the Earth turns, most coasts pass through both bulges each day, so they get two high tides and two low tides, about 12 hours and 25 minutes apart. The extra 25 minutes is why high tide comes about 50 minutes later each day.</p>
+  return page('/how-tides-work/', 'How tides work', 'How Tides Work & How to Read a Tide Chart',
+    'How to read a tide chart: high and low tides, heights above MLLW, minus tides, spring, neap and king tides, and why tides differ from town to town.', `
+<h1>How tides work and how to read a tide chart</h1>
+<p>In short: the moon pulls on the ocean a little harder on the side of the Earth that faces it, and a little less on the far side. That makes two bulges of water. As the Earth turns, most coasts pass through both bulges each day, so they get two high tides and two low tides, about 12 hours and 25 minutes apart. The extra 25 minutes is why high tide comes about 50 minutes later each day. The full explanation, with this month’s numbers from 292 US places, is in <a href="${href('/guides/what-causes-tides/')}">what causes tides</a>.</p>
 <h2>Why tides differ from town to town</h2>
 <p>The open ocean bulge is only a couple of feet high. What you see at the beach depends on the shape of the coast and the sea floor. A long bay can funnel the water into a big range (Eastport, Maine sees around 18 feet), while parts of the Gulf of Mexico see only one high and one low a day and a range of a foot or two. Inside a sound or up a river, the tide also arrives later than on the open beach. That is why each page here names the NOAA station it uses and how far it is from the town.</p>
 <h2>Spring, neap and king tides</h2>
