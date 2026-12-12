@@ -6,6 +6,7 @@ import { STATES, REGIONS, stateSlug } from './geo.mjs';
 import { RATING_WORD } from './fishing.mjs';
 import { displayName, windowLine } from './page-place.mjs';
 import { moonIllumination, phaseName, moonPhases } from './astro.mjs';
+import { REGIONS as WATERS } from './page-region.mjs';
 
 const POPULAR = ['SC/myrtle-beach', 'NC/outer-banks', 'MD/ocean-city', 'MA/cape-cod', 'TX/galveston', 'FL/st-petersburg', 'FL/destin', 'CA/san-diego',
   'NJ/ocean-city', 'VA/virginia-beach', 'SC/hilton-head-island', 'SC/charleston', 'NJ/cape-may', 'NC/wrightsville-beach', 'FL/clearwater-beach', 'FL/daytona-beach',
@@ -70,6 +71,7 @@ export function statePage({ st, datas, dupNames, built }) {
 <h1>${esc(name)} Tide Charts Today</h1>
 <p class="muted">${longDate(day)} · ${list.length} places · NOAA predictions, rebuilt every night</p>
 <p>The biggest tide swing in ${esc(name)} this week is ${ft(big.week.maxSwing)} at <a href="${href(big.p.path)}">${esc(displayName(big.p, dupNames))}</a>.${best ? ` The best-rated fishing today is at <a href="${href(best.p.path)}">${esc(displayName(best.p, dupNames))}</a> (${RATING_WORD[best.today.rating]}, ${best.today.rating} of 4).` : ''}</p>
+${WATERS.filter((r) => r.state === st).map((r) => `<p><b><a href="${href(`${path}${r.slug}/`)}">${esc(r.name)} tide table</a></b>: today's tides at ${r.places.length} stations and how the tide changes along the water.</p>`).join('')}
 <h2>Today's high tides and fishing rating</h2>
 <ul class="places">${rows}</ul>
 <p class="small muted">Times are local. Fishing dots: 1 to 4, see <a href="${href('/how-we-rate-fishing-times/')}">how we rate fishing times</a>.</p>`;
@@ -148,7 +150,7 @@ export function kingTidesPage({ datas, dupNames, built }) {
 <h2>What is a king tide?</h2>
 <p>NOAA calls “king tide” a popular, non-scientific term for exceptionally high tides. Higher-than-normal tides come around a new or full moon, when the sun and moon pull in line (<a href="${href('/guides/spring-tide-vs-neap-tide/')}">spring tides</a>), and when the moon is at perigee, its closest to the Earth. When both happen together, scientists call it a <b>perigean spring tide</b>. NOAA says these typically happen 6 to 8 times a year, and that their high tides can be more than a foot higher than at an apogean spring tide, when the moon is farthest away; in Anchorage, 3 feet or more. The same days bring the lowest low tides, which is why they are also the best days for <a href="${href('/guides/tide-pools-near-me/')}">tide pooling</a> and <a href="${href('/guides/clamming-tides/')}">clamming</a>.</p>
 <h2>Will a king tide flood my street?</h2>
-<p>Usually not on its own. NOAA says perigean spring tides don’t always flood the coast, but together with seasonal changes and rising sea level they can cause minor “high tide flooding” in low-lying areas. Major coastal flooding typically comes from strong onshore winds and storm pressure changes, and a storm that arrives during a king tide can flood far worse than either alone. For flood forecasts, check NOAA’s monthly high tide flooding outlook and your local National Weather Service office, not a tide table.</p>
+<p>Usually not on its own. NOAA says perigean spring tides don’t always flood the coast, but together with seasonal changes and rising sea level they can cause minor “high tide flooding” in low-lying areas. Major coastal flooding typically comes from strong onshore winds and storm pressure changes, and a storm that arrives during a king tide can flood far worse than either alone (see <a href="${href('/guides/storm-tide-vs-storm-surge/')}">storm tide vs storm surge</a>). For the places with the biggest everyday tides, see <a href="${href('/guides/highest-tides-in-the-us/')}">the highest tides in the US</a>. For flood forecasts, check NOAA’s monthly high tide flooding outlook and your local National Weather Service office, not a tide table.</p>
 <h2>See and photograph king tides</h2>
 <p>Some states run citizen-science projects that ask people to photograph king tides to show what higher seas will look like. Washington Sea Grant’s king tides program asks for photos of important waterfront spots, posted to the MyCoast website or app, and the California Coastal Commission runs the California King Tides Project. Stay off seawalls, jetties and flooded roads, and never turn your back on the waves.</p>
 <h2>King tide questions</h2>

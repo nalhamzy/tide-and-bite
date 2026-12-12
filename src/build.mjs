@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } fr
 import { createHash } from 'node:crypto';
 import { loadPlaces } from './geo.mjs';
 import { fetchRaw, computePlace, pageDay, curveWarnings } from './data.mjs';
-import { stats, hilo } from './noaa.mjs';
+import { stats, hilo, currents } from './noaa.mjs';
 import { addDays } from './time.mjs';
 import { setAssetVersion, abs } from './html.mjs';
 import { CSS } from './css.mjs';
@@ -13,6 +13,7 @@ import { placePage } from './page-place.mjs';
 import { homePage, statePage, nearMePage, kingTidesPage, fishingTimesPage } from './page-hubs.mjs';
 import { howTidesWorkPage, howWeRatePage, aboutPage, privacyPage, notFoundPage } from './page-static.mjs';
 import { loadGuides, guidePage, guidesIndexPage, guidesFor } from './page-guides.mjs';
+import { REGIONS, regionPage, regionsFor } from './page-region.mjs';
 import { INDEXNOW_KEY, CURVE_SOURCE } from './config.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -74,13 +75,21 @@ const guides = await loadGuides();
 const stationsRaw = new Map();
 const extraDay = pageDay(now, 'America/New_York');
 for (const id of new Set(guides.flatMap((g) => g.stations ?? []))) stationsRaw.set(id, await hilo(id, addDays(extraDay, -1), 34 * 24));
-const ctx = { datas: ordered, dupNames, built, guides, stationsRaw };
+// Tidal current stations a guide lists (slack water etc.): max flood / max ebb / slack for 34 days from yesterday.
+const currentsRaw = new Map();
+for (const id of new Set(guides.flatMap((g) => g.currents ?? []))) currentsRaw.set(id, await currents(id, addDays(extraDay, -1), 34 * 24));
+const ctx = { datas: ordered, dupNames, built, guides, stationsRaw, currentsRaw };
 write('/', homePage(ctx), { priority: 1 });
 for (const st of [...new Set(places.map((p) => p.state))]) {
   const any = places.find((p) => p.state === st);
   write(`/tides/${any.stateSlug}/`, statePage({ ...ctx, st }), { priority: 0.8 });
 }
-for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built, guides: guidesFor(d.p, guides) }), { priority: 0.7 });
+for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built, guides: guidesFor(d.p, guides), regions: regionsFor(d.p) }), { priority: 0.7 });
+for (const region of REGIONS) {
+  if (places.some((p) => p.state === region.state && p.slug === region.slug)) throw new Error(`region ${region.slug} clashes with a place page`);
+  const r = regionPage({ region, ...ctx });
+  write(r.path, r.html, { priority: 0.8 });
+}
 write('/guides/', guidesIndexPage(ctx), { priority: 0.7 });
 for (const g of guides) write(g.path, guidePage({ g, guides, ctx }), { priority: 0.7, freq: g.live ? 'daily' : 'weekly' });
 write('/tides-near-me/', nearMePage(ctx), { priority: 0.8, freq: 'monthly' });
