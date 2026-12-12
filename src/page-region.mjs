@@ -74,9 +74,9 @@ export function regionPage({ region, datas, dupNames, built }) {
 <p class="muted">${longDate(day)} · times in ${tz} · ${ds.length} NOAA stations from ${name(first)} to ${name(last.d)}</p>
 <p class="lede">The tide in ${esc(region.name)} is not one tide: it arrives later and rises higher the farther south you go. Over the next ${DAYS} days NOAA predicts high tide at ${name(last.d)} a median ${gap(last.high)} than at ${name(first)}, with an average daily range of ${ft(last.range)} against ${ft(stats[0].range)}. Below are today’s tides at all ${ds.length} of our ${esc(region.name)} stations, this week’s highest and lowest tides, and how the tide changes down the Sound.</p>
 <h2>${esc(region.name)} tides today</h2>
-<table><thead><tr><th>Place (NOAA station), north to south</th><th>High tide</th><th>Low tide</th></tr></thead><tbody>${todayRows}</tbody></table>
+<div style="overflow-x:auto"><table><thead><tr><th>Place (NOAA station), north to south</th><th>High tide</th><th>Low tide</th></tr></thead><tbody>${todayRows}</tbody></table></div>
 <h2>How the tide changes down the Sound</h2>
-<table><thead><tr><th>Place</th><th class="num">High tide vs ${name(first)}</th><th class="num">Low tide vs ${name(first)}</th><th class="num">Average daily range</th></tr></thead><tbody>${alongRows}</tbody></table>
+<div style="overflow-x:auto"><table><thead><tr><th>Place</th><th class="num">High tide vs ${name(first)}</th><th class="num">Low tide vs ${name(first)}</th><th class="num">Average daily range</th></tr></thead><tbody>${alongRows}</tbody></table></div>
 <p class="small muted">Median gap between each tide at ${name(first)} and the matching tide at each place over the next ${DAYS} days; range = each day’s highest high minus lowest low, averaged. From NOAA predictions, computed ${longDate(day)}, rebuilt every night.</p>
 <h2>${esc(region.name)} tide table: highest tide each day, next 7 days</h2>
 ${weekTable('H')}
