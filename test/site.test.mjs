@@ -135,3 +135,14 @@ test('Myrtle Beach fixture: the known NOAA times for 2026-12-10', () => {
   const d = computePlace(p, f.day, f.raw);
   assert.deepEqual(d.today.ext.map((e) => `${e.type} ${e.stamp.slice(11)} ${e.v}`), ['L 01:40 0.283', 'H 07:58 5.554', 'L 14:24 0.405', 'H 20:07 4.313']);
 });
+
+test('beach-vs-bay guide pairs each ocean tide with the matching bay tide', async () => {
+  const { pairDelays } = await import('../src/guides/beach-vs-bay-tides.mjs');
+  const z = 'America/New_York';
+  const ocean = parseHilo([{ t: '2026-12-10 01:40', v: '0', type: 'L' }, { t: '2026-12-10 07:58', v: '5', type: 'H' }, { t: '2026-12-10 14:24', v: '0', type: 'L' }, { t: '2026-12-10 20:30', v: '4.6', type: 'H' }], z);
+  // The bay runs 3 h 10 min later at high water and 4 h later at low water; its first row is yesterday's last high.
+  const bay = parseHilo([{ t: '2026-12-10 00:05', v: '1.2', type: 'H' }, { t: '2026-12-10 05:40', v: '0.1', type: 'L' }, { t: '2026-12-10 11:08', v: '1.5', type: 'H' }, { t: '2026-12-10 18:24', v: '0.1', type: 'L' }, { t: '2026-12-10 23:40', v: '1.4', type: 'H' }], z);
+  const d = pairDelays(ocean, bay);
+  assert.deepEqual(d.H.map((x) => x.min), [190, 190]);
+  assert.deepEqual(d.L.map((x) => x.min), [240, 240]);
+});
