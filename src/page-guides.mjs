@@ -47,7 +47,7 @@ function placeTable(ds, dupNames, { lows = true } = {}) {
     const z = d.p.zone;
     const hi = d.today.ext.filter((e) => e.type === 'H').map((e) => `${clock(e.t, z)} <span class="muted small">${ft(e.v)}</span>`).join('<br>');
     const lo = d.today.ext.filter((e) => e.type === 'L').map((e) => `${clock(e.t, z)} <span class="muted small">${ft(e.v)}</span>`).join('<br>');
-    return `<tr><td><a href="${href(d.p.path)}">${esc(displayName(d.p, dupNames))}</a>, ${d.p.state}</td><td>${hi || '–'}</td>${lows ? `<td>${lo || '–'}</td>` : ''}<td>${rating(d.today.rating)}</td></tr>`;
+    return `<tr><td><a href="${href(d.p.path)}">${esc(displayName(d.p, dupNames))}</a>${dupNames.has(d.p.name) ? '' : `, ${d.p.state}`}</td><td>${hi || '–'}</td>${lows ? `<td>${lo || '–'}</td>` : ''}<td>${rating(d.today.rating)}</td></tr>`;
   }).join('');
   return `<table><thead><tr><th>Place</th><th>High tide</th>${lows ? '<th>Low tide</th>' : ''}<th>Fishing</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="small muted">Today, local time at each place, from NOAA predictions rebuilt every night. Fishing dots: 1 to 4, see <a href="${href('/how-we-rate-fishing-times/')}">how we rate</a>.</p>`;
