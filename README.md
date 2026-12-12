@@ -61,7 +61,7 @@ JavaScript only adds the "now" marker, the countdown, search and near-me. Pages 
 | `GSC_TOKEN` | Google Search Console verification token |
 | `CURVE_SOURCE` | `noaa` (default) or `cosine`. `cosine` skips the 181 curve requests and roughly halves the build time; high/low times stay NOAA's |
 | `NOAA_GAP_MS` | Minimum gap between NOAA request starts. Default 350 |
-| `ADSENSE_CLIENT`, `ADSENSE_SLOT_1`, `ADSENSE_SLOT_2` | Turn on at most 2 ad slots a page, each with a reserved 280 px height so nothing shifts. Empty = no ad code at all. Update `/privacy/` first: it says "no cookies" |
+| `ADSENSE_CLIENT`, `ADSENSE_SLOT_1`, `ADSENSE_SLOT_2` | Turn on at most 2 ad slots a page, each with a reserved 280 px height so nothing shifts. Empty = no ad code at all. Update `/privacy/` first: it says "no ad trackers" |
 | `AFF_FISHINGBOOKER` | The query string FishingBooker gives affiliates (the parameter name was not public on 2026-12-10) |
 | `AFF_GETMYBOAT` | The same for Getmyboat |
 

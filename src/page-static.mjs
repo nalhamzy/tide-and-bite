@@ -63,17 +63,17 @@ export function aboutPage({ built, count }) {
 
 export function privacyPage({ built }) {
   return page('/privacy/', 'Privacy', 'Privacy Policy | Tide & Bite',
-    'Tide & Bite sets no cookies and runs no tracking. Your location, if you share it for "tides near me", never leaves your browser.', `
+    'Tide & Bite counts visits with Google Analytics but runs no ads. Your location, if you share it for "tides near me", never leaves your browser.', `
 <h1>Privacy</h1>
-<p>Last updated December 10, 2026.</p>
+<p>Last updated December 12, 2026.</p>
 <ul>
-<li>We set no cookies and run no analytics or ad trackers.</li>
+<li>We use Google Analytics to count visits: which pages are viewed, the rough country and the type of device. We don't run ads or sell data. In the EU, UK and Switzerland it runs without analytics cookies. Elsewhere Google Analytics may set its own cookies. We set no other cookies and run no ad trackers.</li>
 <li>"Tides near me" asks your browser for your location only when you press the button. The nearest place is worked out on your device. Your location is never sent to us or anyone else.</li>
 <li>Searches by town or ZIP code also run in your browser.</li>
 <li>Our host keeps standard server logs (such as IP address and the page requested) for security and to keep the site running.</li>
 <li>Links to charter and boat-rental sites take you to those sites, which have their own privacy policies.</li>
 </ul>
-<p>If we ever add ads or analytics, we will update this page first.</p>`, built);
+<p>If we ever add ads, we will update this page first.</p>`, built);
 }
 
 export function notFoundPage({ built }) {

@@ -17,7 +17,7 @@ export const SITE = {
 export const CURVE_SOURCE = process.env.CURVE_SOURCE || 'noaa';
 
 // Display ads. Empty = no ad code at all on the site. At most 2 slots a page, each with a fixed
-// reserved height so nothing shifts. If you set it, update /privacy/ first: it says "no cookies".
+// reserved height so nothing shifts. If you set it, update /privacy/ first: it says "no ad trackers".
 export const ADS = {
   adsenseClient: process.env.ADSENSE_CLIENT || '',
   slots: { place1: process.env.ADSENSE_SLOT_1 || '', place2: process.env.ADSENSE_SLOT_2 || '' },

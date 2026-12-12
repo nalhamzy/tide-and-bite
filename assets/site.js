@@ -1,5 +1,5 @@
 // Tide & Bite page script. Pages work without it; it only adds the "now" marker, the countdown,
-// town/ZIP search and "tides near me". No cookies, no tracking, location never leaves the browser.
+// town/ZIP search and "tides near me". This script sets no cookies; location never leaves the browser.
 (function () {
   'use strict';
   var root = document.querySelector('.brand') ? document.querySelector('.brand').getAttribute('href') : '/';

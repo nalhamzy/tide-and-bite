@@ -1,4 +1,5 @@
 // Layout and shared pieces. Plain template strings, no framework.
+import { GA_SNIPPET } from './analytics.mjs';
 import { SITE, ADS } from './config.mjs';
 import { CSS } from './css.mjs';
 
@@ -40,7 +41,7 @@ export function layout({ title, description, path, body, crumbs = [], jsonld = [
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
+${GA_SNIPPET}<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ''}${SITE.googleVerification ? `<meta name="google-site-verification" content="${esc(SITE.googleVerification)}">\n` : ''}<meta name="theme-color" content="#0a6a94">
