@@ -1,7 +1,7 @@
 // /tides/<state>/<place>/ : the core page.
 import { layout, esc, href, rating, adSlot, faqHtml, faqLd, TITLE_MAX } from './html.mjs';
 import { tideChart } from './chart.mjs';
-import { clock, longDate, shortDate, monthDay, zoneAbbr } from './time.mjs';
+import { clock, longDate, shortDate, monthDay, zoneAbbr, addDays } from './time.mjs';
 import { ft } from './tides.mjs';
 import { nearby } from './geo.mjs';
 import { RATING_WORD } from './fishing.mjs';
@@ -80,6 +80,15 @@ export function placePage({ d, all, dupNames, built, guides = [] }) {
     return `<tr><td class="d">${shortDate(f.date).replace(', ', '<br>')}</td><td>${hi}</td><td>${lo}</td><td class="ss small">${f.sun.sunrise === null ? '–' : clock(f.sun.sunrise, z)}<br>${f.sun.sunset === null ? '–' : clock(f.sun.sunset, z)}</td><td>${rating(f.rating)}</td></tr>`;
   }).join('');
 
+  // Days 8–30 from the same NOAA high/low list, collapsed under the 7-day table ("tide calendar" searches).
+  const monthRows = [];
+  for (let i = days.length; i < 30; i++) {
+    const date = addDays(d.day, i);
+    const es = d.ext.filter((e) => e.stamp.startsWith(date));
+    if (!es.length) continue;
+    const cellOf = (type) => es.filter((e) => e.type === type).map((e) => `${clock(e.t, z)} <span class="muted">${ft(e.v)}</span>`).join('<br>') || '–';
+    monthRows.push(`<tr><td class="d">${shortDate(date).replace(', ', '<br>')}</td><td>${cellOf('H')}</td><td>${cellOf('L')}</td></tr>`);
+  }
   const near = nearby(p, all, 5);
   const links = partnerLinks(p, name);
 
@@ -124,6 +133,9 @@ ${adSlot('place1')}
 
 <h2>${esc(name)} tide table: next 7 days</h2>
 <table class="week"><thead><tr><th>Day</th><th>High</th><th>Low</th><th class="ss">Sun up/down</th><th>Fishing</th></tr></thead><tbody>${weekRows}</tbody></table>
+${monthRows.length ? `<details class="month"><summary>${esc(name)} tide calendar: the next 30 days</summary>
+<table class="week"><thead><tr><th>Day</th><th>High</th><th>Low</th></tr></thead><tbody>${monthRows.join('')}</tbody></table>
+<p class="small muted">Days ${days.length + 1} to 30, local time, feet above MLLW, from NOAA predictions. Not for navigation.</p></details>` : ''}
 <p class="small muted">Highest tide in the next 60 days: <b>${ft(king.top.v)}</b> on ${shortDate(king.top.stamp.slice(0, 10))} at ${clock(king.top.t, z)}. <a href="${href('/king-tides/')}">King tides across the US</a>.</p>
 
 ${links ? `<aside class="charter"><h2>Fish ${esc(name)} with a local captain</h2>${links}</aside>` : ''}

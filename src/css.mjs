@@ -63,6 +63,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .btn{font:inherit;font-weight:700;padding:11px 16px;border-radius:10px;border:0;background:var(--sea);color:var(--card);cursor:pointer;text-decoration:none;display:inline-block}
 .results{list-style:none;padding:0;margin:8px 0 0;min-height:0}.results li{padding:8px 0;border-bottom:1px solid var(--line)}
 .ad{min-height:280px;margin:18px 0}
+details.month{margin:12px 0}details.month summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--sea)}
 .foot{border-top:1px solid var(--line);padding:20px 0 28px;font-size:.875rem;color:var(--muted)}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
 @media (max-width:520px){h1{font-size:1.35rem}.chart text,.chart .lbl{font-size:25px}.list{columns:1}.week .ss{display:none}.grid2{grid-template-columns:1fr 1fr}}
