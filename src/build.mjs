@@ -5,7 +5,8 @@ import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } fr
 import { createHash } from 'node:crypto';
 import { loadPlaces } from './geo.mjs';
 import { fetchRaw, computePlace, pageDay, curveWarnings } from './data.mjs';
-import { stats } from './noaa.mjs';
+import { stats, hilo } from './noaa.mjs';
+import { addDays } from './time.mjs';
 import { setAssetVersion, abs } from './html.mjs';
 import { CSS } from './css.mjs';
 import { placePage } from './page-place.mjs';
@@ -68,7 +69,12 @@ const write = (path, html, { sitemap = true, priority = 0.5, freq = 'daily' } = 
 };
 
 const guides = await loadGuides();
-const ctx = { datas: ordered, dupNames, built, guides };
+// Extra NOAA stations a guide compares against (e.g. the back-bay gauge behind a beach): high/low
+// predictions for 34 days from yesterday (US Eastern date). One request each.
+const stationsRaw = new Map();
+const extraDay = pageDay(now, 'America/New_York');
+for (const id of new Set(guides.flatMap((g) => g.stations ?? []))) stationsRaw.set(id, await hilo(id, addDays(extraDay, -1), 34 * 24));
+const ctx = { datas: ordered, dupNames, built, guides, stationsRaw };
 write('/', homePage(ctx), { priority: 1 });
 for (const st of [...new Set(places.map((p) => p.state))]) {
   const any = places.find((p) => p.state === st);

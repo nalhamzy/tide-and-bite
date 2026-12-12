@@ -11,10 +11,11 @@
 //   sources: [[label, url], ...]
 //   related?: [slugs]              other guides to link
 //   places?: (p) => boolean        place pages that should link to this guide
+//   stations?: [ids]               extra NOAA stations to fetch; read them with k.station(id, zone)
 import { readdirSync } from 'node:fs';
 import { layout, esc, href, abs, rating, faqLd, faqHtml, adSlot, TITLE_MAX, DESC_MAX } from './html.mjs';
 import { clock, shortDate, longDate, monthDay } from './time.mjs';
-import { ft } from './tides.mjs';
+import { ft, parseHilo } from './tides.mjs';
 import { RATING_WORD } from './fishing.mjs';
 import { displayName, windowLine } from './page-place.mjs';
 import { SITE } from './config.mjs';
@@ -54,7 +55,7 @@ function placeTable(ds, dupNames, { lows = true } = {}) {
 }
 
 /** Helpers handed to every guide's live(), sections() and faq(). */
-function kit({ datas, dupNames, built }) {
+function kit({ datas, dupNames, built, stationsRaw = new Map() }) {
   const all = [...datas.values()];
   return {
     all, datas, dupNames, built, day: all[0].day,
@@ -63,6 +64,11 @@ function kit({ datas, dupNames, built }) {
     get: (key) => datas.get(key),
     by: (fn) => all.filter((d) => fn(d.p, d)),
     placeTable: (ds, opts) => placeTable(ds, dupNames, opts),
+    /** High/lows of an extra station the guide listed in `stations` (fetched by the build). */
+    station: (id, zone) => {
+      if (!stationsRaw.has(id)) throw new Error(`station ${id} was not fetched: list it in the guide's stations`);
+      return parseHilo(stationsRaw.get(id), zone);
+    },
   };
 }
 
