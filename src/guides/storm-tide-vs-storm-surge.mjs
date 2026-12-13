@@ -27,7 +27,7 @@ export default {
   h1: 'Storm tide vs storm surge, worked out on real tides',
   lede: 'Storm surge is the rise in sea level caused by a storm alone; storm tide is the total water level during the storm, the surge plus the normal astronomical tide. The difference matters because the same surge reaches much higher when it arrives at high tide. Below, a hypothetical 5-foot surge is added to this week’s predicted high and low tides at 10 US coastal towns, from NOAA predictions, to show how much the timing changes the storm tide. It is an illustration, not a forecast.',
   places: (p) => PLACES.includes(`${p.state}/${p.slug}`),
-  related: ['highest-tides-in-the-us', 'spring-tide-vs-neap-tide'],
+  related: ['tide-level', 'highest-tides-in-the-us', 'spring-tide-vs-neap-tide'],
   live: (k) => {
     const ex = k.get(EXAMPLE), w0 = week(ex), z = ex.p.zone;
     const rows = PLACES.map((key) => ({ d: k.get(key), ...week(k.get(key)) }));
