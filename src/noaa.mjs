@@ -116,3 +116,24 @@ export async function currents(station, begin, hours) {
 export async function curve(station, begin, hours) {
   return (await getJson(`${base(station, begin, hours)}&interval=30`)).predictions;
 }
+
+/**
+ * Observed water level (6-minute, preliminary) and the matching 6-minute predictions for `hours` hours from
+ * `begin` (YYYY-MM-DD, UTC), both in GMT so rows pair on the timestamp. Returns [{ t: UTC ms, o, p }] for
+ * every time step that has both. Throws NoData when the gauge reports nothing (sensor down).
+ */
+export async function observedVsPredicted(station, begin, hours) {
+  const q = (product, extra = '') => `${API}?product=${product}&station=${station}&begin_date=${ymd(begin)}&range=${hours}&datum=MLLW&units=english&time_zone=gmt&format=json&application=${APP}${extra}`;
+  const obs = (await getJson(q('water_level'))).data;
+  const pred = (await getJson(q('predictions', '&interval=6'))).predictions;
+  if (!Array.isArray(obs) || !Array.isArray(pred)) throw new NoData(`water level: no rows for ${station}`);
+  const pm = new Map(pred.map((r) => [r.t, Number(r.v)]));
+  const rows = [];
+  for (const r of obs) {
+    const o = Number(r.v);
+    if (r.v === '' || !Number.isFinite(o) || !pm.has(r.t)) continue;
+    rows.push({ t: Date.parse(`${r.t.replace(' ', 'T')}:00Z`), o, p: pm.get(r.t) });
+  }
+  if (rows.length < 100) throw new NoData(`water level: only ${rows.length} rows for ${station}`);
+  return rows;
+}

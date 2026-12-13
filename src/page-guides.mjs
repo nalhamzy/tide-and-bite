@@ -13,6 +13,7 @@
 //   places?: (p) => boolean        place pages that should link to this guide
 //   stations?: [ids]               extra NOAA stations to fetch; read them with k.station(id, zone)
 //   currents?: [ids]               NOAA tidal current stations to fetch; read them with k.current(id, zone)
+//   levels?: [ids]                 NOAA water-level gauges: observed vs predicted for the last 7 days, k.level(id)
 import { readdirSync } from 'node:fs';
 import { layout, esc, href, abs, rating, faqLd, faqHtml, adSlot, TITLE_MAX, DESC_MAX } from './html.mjs';
 import { clock, shortDate, longDate, monthDay, localToUtc } from './time.mjs';
@@ -56,7 +57,7 @@ function placeTable(ds, dupNames, { lows = true } = {}) {
 }
 
 /** Helpers handed to every guide's live(), sections() and faq(). */
-function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = new Map() }) {
+function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = new Map(), levelsRaw = new Map() }) {
   const all = [...datas.values()];
   return {
     all, datas, dupNames, built, day: all[0].day,
@@ -69,6 +70,11 @@ function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = ne
     station: (id, zone) => {
       if (!stationsRaw.has(id)) throw new Error(`station ${id} was not fetched: list it in the guide's stations`);
       return parseHilo(stationsRaw.get(id), zone);
+    },
+    /** Observed vs predicted water level, 6-minute, last 7 days: [{ t, o, p }] (feet above MLLW), or null if the gauge was down. */
+    level: (id) => {
+      if (!levelsRaw.has(id)) throw new Error(`water-level gauge ${id} was not fetched: list it in the guide's levels`);
+      return levelsRaw.get(id);
     },
     /** Max flood / max ebb / slack rows of a current station the guide listed in `currents`: [{ t, stamp, type, knots }]. */
     current: (id, zone) => {

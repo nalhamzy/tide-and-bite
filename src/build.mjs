@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } fr
 import { createHash } from 'node:crypto';
 import { loadPlaces } from './geo.mjs';
 import { fetchRaw, computePlace, pageDay, curveWarnings } from './data.mjs';
-import { stats, hilo, currents } from './noaa.mjs';
+import { stats, hilo, currents, observedVsPredicted, NoData } from './noaa.mjs';
 import { addDays } from './time.mjs';
 import { setAssetVersion, abs } from './html.mjs';
 import { CSS } from './css.mjs';
@@ -78,7 +78,20 @@ for (const id of new Set(guides.flatMap((g) => g.stations ?? []))) stationsRaw.s
 // Tidal current stations a guide lists (slack water etc.): max flood / max ebb / slack for 34 days from yesterday.
 const currentsRaw = new Map();
 for (const id of new Set(guides.flatMap((g) => g.currents ?? []))) currentsRaw.set(id, await currents(id, addDays(extraDay, -1), 34 * 24));
-const ctx = { datas: ordered, dupNames, built, guides, stationsRaw, currentsRaw };
+// Water-level gauges a guide lists (`levels`): observed vs predicted, 6-minute, for the 7 days before the build.
+// A gauge that is down is left out (the guide says so) instead of failing the nightly build.
+const levelsRaw = new Map();
+const levelDay = new Date(now - 7 * 864e5).toISOString().slice(0, 10);
+for (const id of new Set(guides.flatMap((g) => g.levels ?? []))) {
+  try {
+    levelsRaw.set(id, (await observedVsPredicted(id, levelDay, 8 * 24)).filter((r) => r.t <= now));
+  } catch (e) {
+    if (!(e instanceof NoData)) throw e;
+    console.warn(`water level ${id}: ${e.message}`);
+    levelsRaw.set(id, null);
+  }
+}
+const ctx = { datas: ordered, dupNames, built, guides, stationsRaw, currentsRaw, levelsRaw };
 write('/', homePage(ctx), { priority: 1 });
 for (const st of [...new Set(places.map((p) => p.state))]) {
   const any = places.find((p) => p.state === st);
