@@ -146,3 +146,18 @@ test('beach-vs-bay guide pairs each ocean tide with the matching bay tide', asyn
   assert.deepEqual(d.H.map((x) => x.min), [190, 190]);
   assert.deepEqual(d.L.map((x) => x.min), [240, 240]);
 });
+
+test('rule of twelfths: steps 1-2-3-3-2-1 and turning points of a 6-minute series', async () => {
+  const { twelfths, turningPoints } = await import('../src/guides/rule-of-twelfths.mjs');
+  const marks = [0, 1, 2, 3, 4, 5, 6].map((s) => Math.round(twelfths(s / 6) * 12 * 1e9) / 1e9);
+  assert.deepEqual(marks, [0, 1, 3, 6, 9, 11, 12]);
+  // A clean 12 h 25 min cosine tide, 2 days at 6-minute steps: highs and lows alternate, ~6 h 12 min apart.
+  const P = (12 * 60 + 25) * 6e4, rows = [];
+  for (let t = 0; t <= 2 * 864e5; t += 6 * 6e4) rows.push({ t, p: 3 + 2 * Math.cos((2 * Math.PI * t) / P), o: 0 });
+  const ext = turningPoints(rows);
+  assert.ok(ext.length >= 6);
+  for (let i = 1; i < ext.length; i++) {
+    assert.notEqual(ext[i].type, ext[i - 1].type);
+    assert.ok(Math.abs(ext[i].t - ext[i - 1].t - P / 2) <= 6 * 6e4);
+  }
+});

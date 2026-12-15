@@ -10,7 +10,7 @@
 import { localDate } from '../time.mjs';
 
 // NOAA water-level gauges that are also the tide station of one of our place pages, north to south / east to west.
-const GAUGES = ['8413320', '8443970', '8452660', '8518750', '8531680', '8557380', '8575512', '8652587', '8720218', '8724580', '8726520', '8729840', '8775870', '9410230', '9410840', '9413450', '9419750', '9439040', '9447130', '9455920', '1612340', '9755371'];
+export const GAUGES = ['8413320', '8443970', '8452660', '8518750', '8531680', '8557380', '8575512', '8652587', '8720218', '8724580', '8726520', '8729840', '8775870', '9410230', '9410840', '9413450', '9419750', '9439040', '9447130', '9455920', '1612340', '9755371'];
 
 const sgn = (v) => { const r = Math.round(v * 10) / 10; return r === 0 ? '0.0 ft' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(1)} ft`; };
 
@@ -69,7 +69,7 @@ export default {
   h1: 'Tide level: what the number means, and how far the real water strays from it',
   lede: 'A tide level is the height of the water above a fixed zero, and on US tide charts that zero is mean lower low water: the average of each day’s lowest tide. So a tide level of 5 ft means 5 ft above an average day’s low, and a negative tide level means the water is lower than that. The tide chart gives the predicted level. The sea does not always follow it: below, 22 NOAA gauges compare the real water level with the prediction for the last 7 days, refreshed every night.',
   places: (p) => GAUGES.includes(p.station.id),
-  related: ['storm-tide-vs-storm-surge', 'what-causes-tides', 'spring-tide-vs-neap-tide'],
+  related: ['storm-tide-vs-storm-surge', 'rule-of-twelfths', 'what-causes-tides', 'spring-tide-vs-neap-tide'],
   levels: GAUGES,
   live: (k) => {
     const ws = GAUGES.map((id) => week(k, id));
