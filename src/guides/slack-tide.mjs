@@ -42,14 +42,20 @@ export function slackGaps(cur, ext) {
   return out;
 }
 
+// A station whose NOAA current list comes back short is left out of the table (with a warning) instead of
+// failing the whole nightly build; 12-15 a deploy failed on a short list for Absecon Inlet.
+let warned = false;
 function rows(k) {
-  return PAIRS.map(([key, id, bin, cname, lat, lon]) => {
+  const out = PAIRS.map(([key, id, bin, cname, lat, lon]) => {
     const d = k.get(key);
     const z = d.p.zone;
     const t0 = midnight(d.day, z), t1 = midnight(addDays(d.day, DAYS), z);
     const cur = k.current(id, z).filter((r) => r.t >= t0 && r.t < t1);
     const g = slackGaps(cur, d.ext);
-    if (g.flood.length < DAYS * 0.8 || g.ebb.length < DAYS * 0.8) throw new Error(`slack-tide: too few paired slacks at ${id}`);
+    if (g.flood.length < DAYS * 0.8 || g.ebb.length < DAYS * 0.8) {
+      if (!warned) console.warn(`slack-tide: too few paired slacks at ${id}; left out of this build`);
+      return null;
+    }
     const fl = g.flood.map((x) => x.min), eb = g.ebb.map((x) => x.min);
     const peak = cur.filter((r) => r.type !== 'slack').reduce((a, b) => (Math.abs(b.knots) > Math.abs(a.knots) ? b : a));
     const todaySlacks = cur.filter((r) => r.type === 'slack' && r.stamp.startsWith(d.day));
@@ -58,7 +64,10 @@ function rows(k) {
       afterHigh: median(eb), afterLow: median(fl), ebRange: [Math.min(...eb), Math.max(...eb)], flRange: [Math.min(...fl), Math.max(...fl)],
       peak, todaySlacks,
     };
-  });
+  }).filter(Boolean);
+  warned = true;
+  if (out.length < 4) throw new Error(`slack-tide: only ${out.length} of ${PAIRS.length} current stations usable`);
+  return out;
 }
 
 export default {
@@ -79,7 +88,7 @@ export default {
     const sf = rs[0];
     const hourPlus = rs.filter((r) => Math.abs(r.afterHigh) >= 60 || Math.abs(r.afterLow) >= 60).length;
     return `<h2>Slack water vs high and low tide, next ${DAYS} days</h2>
-<p>At ${hourPlus} of ${rs.length} stations, slack comes an hour or more away from high or low tide (median). Today at ${k.esc(sf.cname)}, NOAA predicts slack at ${sf.todaySlacks.map((r) => k.clock(r.t, sf.d.p.zone)).join(', ') || 'no time today'}; high and low tide at the Golden Gate station are at ${sf.d.ext.filter((e) => e.stamp.startsWith(sf.d.day)).map((e) => `${k.clock(e.t, sf.d.p.zone)} (${e.type === 'H' ? 'high' : 'low'})`).join(', ')}.</p>
+<p>At ${hourPlus} of ${rs.length} stations, slack comes an hour or more away from high or low tide (median). Today at ${k.esc(sf.cname)}, NOAA predicts slack at ${sf.todaySlacks.map((r) => k.clock(r.t, sf.d.p.zone)).join(', ') || 'no time today'}; high and low tide at the ${k.esc(sf.d.p.station.name)} tide station are at ${sf.d.ext.filter((e) => e.stamp.startsWith(sf.d.day)).map((e) => `${k.clock(e.t, sf.d.p.zone)} (${e.type === 'H' ? 'high' : 'low'})`).join(', ')}.</p>
 <div style="overflow-x:auto"><table><thead><tr><th>Place (tide station)</th><th>NOAA current station</th><th class="num">Slack before ebb</th><th class="num">Slack before flood</th></tr></thead><tbody>${rs.map((r) => `<tr><td><a href="${k.href(r.d.p.path)}">${k.esc(k.name(r.d.p))}</a>${k.dupNames.has(r.d.p.name) ? '' : `, ${r.d.p.state}`}<br><span class="small muted">${k.esc(r.d.p.station.name)}</span></td><td><a href="https://tidesandcurrents.noaa.gov/noaacurrents/predictions.html?id=${r.id}_${r.bin}" rel="noopener">${k.esc(r.cname)}</a><br><span class="small muted">${r.apart.toFixed(1)} mi from the tide station · strongest: ${Math.abs(r.peak.knots).toFixed(1)} kn ${r.peak.type}</span></td><td class="num"><b>${k.esc(fmt(r.afterHigh))}</b> high<br><span class="small muted">${k.esc(fmt(r.ebRange[0]))} to ${k.esc(fmt(r.ebRange[1]))}</span></td><td class="num"><b>${k.esc(fmt(r.afterLow))}</b> low<br><span class="small muted">${k.esc(fmt(r.flRange[0]))} to ${k.esc(fmt(r.flRange[1]))}</span></td></tr>`).join('')}</tbody></table></div>
 <p class="small muted">Each slack is matched with the nearest high tide (slack before ebb) or low tide (slack before flood) at the tide station on our place page, within 7 hours. Bold = median over the next ${DAYS} days; below it, the earliest and latest. Current stations sit some distance from the tide station, as shown, so part of each gap is distance; the point is that slack and high or low water are separate predictions. From NOAA current and tide predictions, local time; computed ${k.esc(k.longDate(k.day))}, rebuilt every night. Not for navigation.</p>`;
   },
@@ -89,7 +98,7 @@ export default {
     return [
       { h: 'What slack water is', html: `<p>NOAA’s glossary defines slack water as the state of a tidal current when its speed is near zero, especially the moment when a reversing current changes direction. In rivers, estuaries and inlets the current runs one way, then the other: NOAA calls these reversing (or rectilinear) currents. When the current runs toward land it floods; when it runs toward the sea it ebbs. Between the two there is a brief slack which, NOAA’s currents tutorial says, can last from seconds to several minutes before the current picks up the other way.</p>
 <p>So “slack tide” is a slightly loose name: the tide is the rise and fall of the water, the tidal current is its sideways movement, and slack belongs to the current. At the inlets below, the water level is often already falling while the current is still running in. For the rising and falling side, see <a href="/guides/ebb-and-flood-tide/">ebb and flood tide</a>.</p>` },
-      { h: 'Why slack is not the same as high or low tide', html: `<p>NOAA’s tutorial says slack generally comes near high or low tide, and its glossary adds that how slack lines up with the tide varies from place to place. The table shows how much. At ${k.esc(ch.cname)}, slack before the ebb comes a median ${k.esc(fmt(ch.afterHigh))} high tide at the Customhouse Wharf. At ${k.esc(race.cname)}, at the mouth of Long Island Sound, it comes ${k.esc(fmt(race.afterHigh))} high tide at Montauk. Behind inlets the water level itself runs late too: see <a href="/guides/beach-vs-bay-tides/">beach vs bay tides</a>.</p>
+      { h: 'Why slack is not the same as high or low tide', html: `<p>NOAA’s tutorial says slack generally comes near high or low tide, and its glossary adds that how slack lines up with the tide varies from place to place. The table shows how much.${ch ? ` At ${k.esc(ch.cname)}, slack before the ebb comes a median ${k.esc(fmt(ch.afterHigh))} high tide at the Customhouse Wharf.` : ''}${race ? ` At ${k.esc(race.cname)}, at the mouth of Long Island Sound, it comes ${k.esc(fmt(race.afterHigh))} high tide at Montauk.` : ''} Behind inlets the water level itself runs late too: see <a href="/guides/beach-vs-bay-tides/">beach vs bay tides</a>.</p>
 <p>That is why anglers and divers who want slack at an inlet, a bridge or a jetty use a current prediction, not a tide table. NOAA publishes current predictions for thousands of stations; the current stations in the table link to theirs.</p>` },
       { h: 'Why slack matters', html: `<p>Slack is, by definition, when the current is weakest, so it is the window people look for when they dive, paddle or cross a narrow inlet. Fishing is the other way round for our rating: <a href="/how-we-rate-fishing-times/">how we rate fishing times</a> gives a dot for a strongly moving tide, not for slack.</p>
 <p>The strongest currents in the table, in knots, are a reminder of why timing matters at an inlet: a small boat or a swimmer can’t fight several knots. These are predictions; wind, river flow and waves change real currents. Not for navigation.</p>` },
