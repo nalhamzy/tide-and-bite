@@ -8,6 +8,11 @@ import { displayName, windowLine } from './page-place.mjs';
 import { moonIllumination, phaseName, moonPhases } from './astro.mjs';
 import { REGIONS as WATERS } from './page-region.mjs';
 
+// The guides searched for most (bands in the studio's keyword map), always linked from the home page.
+// Newer guides get their own short list below these, so a new page never pushes a strong one off the page.
+export const HOME_GUIDES = ['tide-pools-near-me', 'spring-tide-vs-neap-tide', 'highest-tides-in-the-us', 'slack-tide', 'la-jolla-tide-pools', 'storm-tide-vs-storm-surge',
+  'tide-level', 'ebb-and-flood-tide', 'what-causes-tides', 'clamming-tides'];
+
 const POPULAR = ['SC/myrtle-beach', 'NC/outer-banks', 'MD/ocean-city', 'MA/cape-cod', 'TX/galveston', 'FL/st-petersburg', 'FL/destin', 'CA/san-diego',
   'NJ/ocean-city', 'VA/virginia-beach', 'SC/hilton-head-island', 'SC/charleston', 'NJ/cape-may', 'NC/wrightsville-beach', 'FL/clearwater-beach', 'FL/daytona-beach',
   'AL/gulf-shores', 'TX/south-padre-island', 'CA/monterey', 'WA/seattle', 'OR/cannon-beach', 'ME/bar-harbor', 'HI/honolulu', 'GA/tybee-island'];
@@ -27,6 +32,13 @@ export function homePage({ datas, dupNames, built, guides = [] }) {
     return { d, r };
   }).reduce((a, b) => (b.r > a.r ? b : a));
   const fours = all.filter((d) => d.today.rating === 4).length;
+  const waters = WATERS.map((r) => `<a href="${href(`/tides/${stateSlug(r.state)}/${r.slug}/`)}">${esc(r.name)} tide table</a>`);
+  const strong = HOME_GUIDES.map((s) => {
+    const g = guides.find((x) => x.slug === s);
+    if (!g && guides.length) throw new Error(`home page links guide "${s}", which does not exist`);
+    return g;
+  }).filter(Boolean);
+  const fresh = guides.filter((g) => !strong.includes(g)).slice(0, 3);
   const day = all[0].day;
   const moon = moonIllumination(Date.parse(`${day}T17:00:00Z`));
 
@@ -45,9 +57,9 @@ export function homePage({ datas, dupNames, built, guides = [] }) {
 </ul>
 <h2>Popular tide charts</h2>
 <ul class="places">${pop.map((d) => `<li><a href="${href(d.p.path)}">${esc(d.p.name)}, ${d.p.state}</a><span class="r">high ${todayHighs(d)}</span></li>`).join('')}</ul>
-<h2>Tide charts by state</h2>
+${waters.length ? `<p>One table for a whole stretch of water: ${waters.join(' · ')}</p>\n` : ''}<h2>Tide charts by state</h2>
 ${regions}
-${guides.length ? `<h2>Guides</h2>\n<ul class="guides">${guides.slice(0, 6).map((g) => `<li><a href="${href(g.path)}">${esc(g.nav)}</a> <span class="muted small">${esc(g.dek)}</span></li>`).join('')}</ul>\n<p><a href="${href('/guides/')}">All guides</a></p>` : ''}
+${guides.length ? `<h2>Guides</h2>\n<ul class="guides">${strong.map((g) => `<li><a href="${href(g.path)}">${esc(g.nav)}</a> <span class="muted small">${esc(g.dek)}</span></li>`).join('')}</ul>\n<p>Newest: ${fresh.map((g) => `<a href="${href(g.path)}">${esc(g.nav)}</a>`).join(' · ')}</p>\n<p><a href="${href('/guides/')}">All guides</a></p>` : ''}
 <h2>More</h2>
 <ul class="list"><li><a href="${href('/king-tides/')}">King tides: the highest tides of the next 60 days</a></li><li><a href="${href('/fishing-times/')}">Best fishing times today, everywhere</a></li><li><a href="${href('/how-tides-work/')}">How tides work</a></li><li><a href="${href('/how-we-rate-fishing-times/')}">How we rate fishing times</a></li></ul>`;
 

@@ -17,7 +17,7 @@ What the build does:
 - For every place, asks NOAA for high/low predictions from yesterday to 61 days ahead (one request), plus NOAA's 30-minute curve for today and tomorrow where the station has one (181 of 292; most subordinate stations only publish highs and lows, and those curves are drawn with the standard half-cosine between NOAA's own turning points; the page says which).
 - At most 4 requests in flight, one request start every 350 ms, retries with backoff. NOAA's gateway answers 403 when a client goes too fast (seen at ~3.8 requests a second on 2026-12-10); the client then pauses 70 s and carries on.
 - Computes sunrise, sunset, moonrise, moonset, moon phase and moon overhead/underfoot itself (`src/astro.mjs`).
-- Writes every page, `sitemap.xml` (lastmod = build time), `robots.txt`, the IndexNow key file and the search data (`/data/places.json`, `/data/zips.json`).
+- Writes every page, `sitemap.xml` (honest `<lastmod>` dates, see `src/lastmod.mjs`: tide pages carry the day they show, guides their `updated` date, static pages the date in `EDITED`; **change it when you edit a static page, and set `updated` when you edit a guide**), `robots.txt`, the IndexNow key file and the search data (`/data/places.json`, `/data/zips.json`).
 - **Fails** if NOAA fails, if a page has `undefined` / `NaN` / `Infinity` / `[object Object]`, if a title is over 60 characters or a description over 155, if the inline CSS passes 15 KB, or if two place pages would carry identical tide data. A failed build on Render leaves the last good build live.
 
 ## Pages (325 + 404)

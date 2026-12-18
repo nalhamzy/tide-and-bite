@@ -147,6 +147,22 @@ test('beach-vs-bay guide pairs each ocean tide with the matching bay tide', asyn
   assert.deepEqual(d.L.map((x) => x.min), [240, 240]);
 });
 
+test('sitemap dates follow the content, not the build', async () => {
+  const { EDITED, checkLastmods, newest } = await import('../src/lastmod.mjs');
+  const { layout } = await import('../src/html.mjs');
+  const { HOME_GUIDES } = await import('../src/page-hubs.mjs');
+  const { loadGuides, guidesIndexPage } = await import('../src/page-guides.mjs');
+  const guides = await loadGuides();
+  for (const d of Object.values(EDITED)) assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
+  for (const s of HOME_GUIDES) assert.ok(guides.some((g) => g.slug === s), s);
+  const built = Date.parse('2030-01-01T08:00:00Z');
+  assert.match(layout({ title: 't', description: 'd', path: '/about/', body: '', built }), new RegExp(`"dateModified":"${EDITED['/about/']}"`));
+  assert.match(layout({ title: 't', description: 'd', path: '/tides/maine/', body: '', built }), /"dateModified":"2030-01-01T/);
+  assert.match(guidesIndexPage({ guides, built }), new RegExp(`"dateModified":"${newest(guides)}T`));
+  assert.throws(() => checkLastmods([{ loc: 'a', lastmod: '2026-12-18' }, { loc: 'b', lastmod: '2026-12-18' }], '2026-12-18'), /same lastmod/);
+  assert.throws(() => checkLastmods([{ loc: 'a', lastmod: '2026-12-19' }], '2026-12-18'), /future/);
+});
+
 test('rule of twelfths: steps 1-2-3-3-2-1 and turning points of a 6-minute series', async () => {
   const { twelfths, turningPoints } = await import('../src/guides/rule-of-twelfths.mjs');
   const marks = [0, 1, 2, 3, 4, 5, 6].map((s) => Math.round(twelfths(s / 6) * 12 * 1e9) / 1e9);

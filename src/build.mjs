@@ -14,6 +14,7 @@ import { homePage, statePage, nearMePage, kingTidesPage, fishingTimesPage } from
 import { howTidesWorkPage, howWeRatePage, aboutPage, privacyPage, notFoundPage } from './page-static.mjs';
 import { loadGuides, guidePage, guidesIndexPage, guidesFor } from './page-guides.mjs';
 import { REGIONS, regionPage, regionsFor } from './page-region.mjs';
+import { EDITED, checkLastmods, newest } from './lastmod.mjs';
 import { INDEXNOW_KEY, CURVE_SOURCE } from './config.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -60,13 +61,15 @@ cpSync(new URL('assets/favicon.svg', root), new URL('favicon.svg', out));
 setAssetVersion(createHash('sha1').update(readFileSync(new URL('assets/site.js', root))).digest('hex').slice(0, 8));
 if (Buffer.byteLength(CSS) > 15000) throw new Error(`inline CSS is ${Buffer.byteLength(CSS)} bytes; keep it under 15 KB`);
 
+const today = new Date(now).toISOString().slice(0, 10);
+const capped = (day) => (day > today ? today : day); // a place page may already show tomorrow
 const urls = [];
-const write = (path, html, { sitemap = true, priority = 0.5, freq = 'daily' } = {}) => {
+const write = (path, html, { sitemap = true, priority = 0.5, freq = 'daily', lastmod = EDITED[path] ?? today } = {}) => {
   const file = path.endsWith('/') ? `${path}index.html` : path;
   const dest = new URL(`.${file}`, out);
   mkdirSync(new URL('./', dest), { recursive: true });
   writeFileSync(dest, html);
-  if (sitemap) urls.push({ loc: abs(path), priority, freq, file: dest });
+  if (sitemap) urls.push({ loc: abs(path), priority, freq, lastmod, file: dest });
 };
 
 const guides = await loadGuides();
@@ -97,14 +100,14 @@ for (const st of [...new Set(places.map((p) => p.state))]) {
   const any = places.find((p) => p.state === st);
   write(`/tides/${any.stateSlug}/`, statePage({ ...ctx, st }), { priority: 0.8 });
 }
-for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built, guides: guidesFor(d.p, guides), regions: regionsFor(d.p) }), { priority: 0.7 });
+for (const d of ordered.values()) write(d.p.path, placePage({ d, all: places, dupNames, built, guides: guidesFor(d.p, guides), regions: regionsFor(d.p) }), { priority: 0.7, lastmod: capped(d.day) });
 for (const region of REGIONS) {
   if (places.some((p) => p.state === region.state && p.slug === region.slug)) throw new Error(`region ${region.slug} clashes with a place page`);
   const r = regionPage({ region, ...ctx });
   write(r.path, r.html, { priority: 0.8 });
 }
-write('/guides/', guidesIndexPage(ctx), { priority: 0.7 });
-for (const g of guides) write(g.path, guidePage({ g, guides, ctx }), { priority: 0.7, freq: g.live ? 'daily' : 'weekly' });
+write('/guides/', guidesIndexPage(ctx), { priority: 0.7, lastmod: newest(guides) });
+for (const g of guides) write(g.path, guidePage({ g, guides, ctx }), { priority: 0.7, freq: 'weekly', lastmod: g.updated });
 write('/tides-near-me/', nearMePage(ctx), { priority: 0.8, freq: 'monthly' });
 write('/king-tides/', kingTidesPage(ctx), { priority: 0.7 });
 write('/fishing-times/', fishingTimesPage(ctx), { priority: 0.7 });
@@ -119,8 +122,8 @@ mkdirSync(new URL('data/', out), { recursive: true });
 writeFileSync(new URL('data/places.json', out), JSON.stringify(places.map((p) => [p.name, p.state, p.path, p.lat, p.lon, [...p.aliases, ...p.also].join(', '), p.stateName])));
 cpSync(new URL('data/zips.json', root), new URL('data/zips.json', out));
 
-const day = new Date(now).toISOString();
-writeFileSync(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u.loc}</loc><lastmod>${day}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
+checkLastmods(urls, today);
+writeFileSync(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(new URL('robots.txt', out), `User-agent: *\nAllow: /\nSitemap: ${abs('/sitemap.xml')}\n`);
 writeFileSync(new URL(`${INDEXNOW_KEY}.txt`, out), INDEXNOW_KEY);
 

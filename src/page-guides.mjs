@@ -21,6 +21,7 @@ import { ft, parseHilo } from './tides.mjs';
 import { RATING_WORD } from './fishing.mjs';
 import { displayName, windowLine } from './page-place.mjs';
 import { SITE } from './config.mjs';
+import { newest } from './lastmod.mjs';
 
 export async function loadGuides() {
   const dir = new URL('./guides/', import.meta.url);
@@ -112,7 +113,7 @@ ${links.length ? `<h2>More guides</h2><ul class="guides">${links.map((x) => `<li
 <ul class="list small">${g.sources.map(([l, u]) => `<li><a href="${esc(u)}" rel="noopener">${esc(l)}</a></li>`).join('')}</ul>
 <p class="note"><b>Not for navigation.</b> Tide times here are NOAA's astronomical predictions. Wind, river flow and storms move real water levels.</p>`;
   return layout({
-    title: g.title, description: g.description, path: g.path, body, built: ctx.built,
+    title: g.title, description: g.description, path: g.path, body, built: ctx.built, modified: `${g.updated}T08:00:00Z`,
     crumbs: [['Home', '/'], ['Guides', '/guides/'], [g.nav, g.path]],
     jsonld: [
       {
@@ -139,7 +140,7 @@ ${groups}`;
   return layout({
     title: 'Tide & Fishing Guides | Tide & Bite',
     description: 'Guides to reading tide charts, king tides, tide pooling and the best tides for fishing, with live NOAA tide data for US beaches, updated every night.',
-    path: '/guides/', body, built,
+    path: '/guides/', body, built, modified: `${newest(guides)}T08:00:00Z`,
     crumbs: [['Home', '/'], ['Guides', '/guides/']],
     jsonld: [{ '@type': 'ItemList', name: 'Tide and fishing guides', itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(g.path), name: g.nav })) }],
   });

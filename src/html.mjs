@@ -2,6 +2,7 @@
 import { GA_SNIPPET } from './analytics.mjs';
 import { SITE, ADS } from './config.mjs';
 import { CSS } from './css.mjs';
+import { EDITED } from './lastmod.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const abs = (path) => SITE.url.replace(/\/$/, '') + path;
@@ -23,12 +24,13 @@ const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" heigh
 /**
  * jsonld: extra schema.org objects (WebPage is always added). crumbs: [[name, path], ...] incl. the page.
  * data: object embedded as JSON for the page script.
+ * modified: schema.org dateModified, the same date as the page's <lastmod> in the sitemap.
  */
-export function layout({ title, description, path, body, crumbs = [], jsonld = [], data = null, built, noindex = false }) {
+export function layout({ title, description, path, body, crumbs = [], jsonld = [], data = null, built, modified = EDITED[path] ?? new Date(built).toISOString(), noindex = false }) {
   if (title.length > TITLE_MAX) throw new Error(`title over ${TITLE_MAX} chars (${title.length}): ${title}`);
   description = fitDescription(description);
   const canonical = abs(path);
-  const graph = [{ '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description, isPartOf: { '@type': 'WebSite', name: SITE.name, url: abs('/') }, dateModified: new Date(built).toISOString() }];
+  const graph = [{ '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description, isPartOf: { '@type': 'WebSite', name: SITE.name, url: abs('/') }, dateModified: modified }];
   if (crumbs.length > 1) graph.push({ '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })) });
   graph.push(...jsonld);
   const ld = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
