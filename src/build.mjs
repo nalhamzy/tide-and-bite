@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } fr
 import { createHash } from 'node:crypto';
 import { loadPlaces } from './geo.mjs';
 import { fetchRaw, computePlace, pageDay, curveWarnings } from './data.mjs';
-import { stats, hilo, currents, observedVsPredicted, NoData } from './noaa.mjs';
+import { stats, hilo, curve, currents, observedVsPredicted, nwsAlerts, NoData } from './noaa.mjs';
 import { addDays } from './time.mjs';
 import { setAssetVersion, abs } from './html.mjs';
 import { CSS } from './css.mjs';
@@ -58,6 +58,7 @@ if (existsSync(out)) rmSync(out, { recursive: true });
 mkdirSync(out, { recursive: true });
 cpSync(new URL('assets/', root), new URL('assets/', out), { recursive: true });
 cpSync(new URL('assets/favicon.svg', root), new URL('favicon.svg', out));
+cpSync(new URL('assets/favicon.ico', root), new URL('favicon.ico', out)); // browsers and Google ask for this path whatever the page says
 setAssetVersion(createHash('sha1').update(readFileSync(new URL('assets/site.js', root))).digest('hex').slice(0, 8));
 if (Buffer.byteLength(CSS) > 15000) throw new Error(`inline CSS is ${Buffer.byteLength(CSS)} bytes; keep it under 15 KB`);
 
@@ -94,7 +95,19 @@ for (const id of new Set(guides.flatMap((g) => g.levels ?? []))) {
     levelsRaw.set(id, null);
   }
 }
-const ctx = { datas: ordered, dupNames, built, guides, stationsRaw, currentsRaw, levelsRaw };
+// 30-minute predictions for 32 days from yesterday, for guides that work out how long the water stays low (`curves`).
+const curvesRaw = new Map();
+for (const id of new Set(guides.flatMap((g) => g.curves ?? []))) {
+  try { curvesRaw.set(id, await curve(id, addDays(extraDay, -1), 32 * 24)); } catch (e) {
+    if (!(e instanceof NoData)) throw e;
+    console.warn(`curve ${id}: ${e.message}`);
+    curvesRaw.set(id, null); // the guide draws it from the highs and lows instead
+  }
+}
+// National Weather Service alerts in force tonight at the points guides list (`alerts`: ['lat,lon']).
+const alertsRaw = new Map();
+for (const at of new Set(guides.flatMap((g) => g.alerts ?? []))) alertsRaw.set(at, await nwsAlerts(...at.split(',')));
+const ctx = { datas: ordered, dupNames, built, guides, stationsRaw, currentsRaw, levelsRaw, curvesRaw, alertsRaw };
 write('/', homePage(ctx), { priority: 1 });
 for (const st of [...new Set(places.map((p) => p.state))]) {
   const any = places.find((p) => p.state === st);
@@ -133,7 +146,7 @@ for (const u of [...urls, { file: new URL('404.html', out) }]) {
   const html = readFileSync(u.file, 'utf8');
   bytes += html.length;
   const visible = html.replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
-  const bad = visible.match(/undefined|NaN|\[object Object\]|Infinity/);
+  const bad = visible.match(/undefined|NaN|\[object Object\]|Infinity|\$\{/);
   if (bad) { console.error(`template hole "${bad[0]}" in ${u.loc ?? '/404.html'}`); process.exit(1); }
   const desc = html.match(/<meta name="description" content="([^"]*)"/)[1].replace(/&[a-z#0-9]+;/g, 'x');
   if (desc.length > 155) { console.error(`description over 155 chars in ${u.loc}`); process.exit(1); }

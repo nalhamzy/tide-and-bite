@@ -43,6 +43,35 @@ export function cosineAt(ext, t) {
 }
 
 /**
+ * Stretches of time when the water is at or below `max` feet, between `start` and `end`, read off a NOAA curve
+ * (straight lines between its points). Returns [{ start, end, low: { t, v } }], `low` being the lowest point inside.
+ */
+export function lowWindows(points, max, start, end) {
+  const at = (a, b, t) => a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t);
+  const out = [];
+  let cur = null;
+  const close = () => { if (cur) out.push(cur); cur = null; };
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const s = Math.max(a.t, start), e = Math.min(b.t, end);
+    if (s >= e) continue;
+    const vs = at(a, b, s), ve = at(a, b, e);
+    if (vs > max && ve > max) { close(); continue; }
+    const cross = vs === ve ? s : s + (max - vs) / (ve - vs) * (e - s);
+    const from = vs <= max ? s : cross, to = ve <= max ? e : cross;
+    if (!cur) cur = { start: from, end: to, low: { t: from, v: at(a, b, from) } };
+    cur.end = to;
+    for (const t of [from, to]) if (at(a, b, t) < cur.low.v) cur.low = { t, v: at(a, b, t) };
+    if (ve > max) close();
+  }
+  close();
+  return out;
+}
+
+/** Average of measured minus predicted water level over NOAA's 6-minute rows [{ t, o, p }], in feet. */
+export const meanGap = (rows) => rows.reduce((s, r) => s + r.o - r.p, 0) / rows.length;
+
+/**
  * When the water moves fastest: the middle third between each low and high (mid-flood)
  * and each high and low (mid-ebb).
  */

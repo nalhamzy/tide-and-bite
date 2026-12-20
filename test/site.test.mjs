@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sunTimes, moonIllumination, phaseName, moonPhases } from '../src/astro.mjs';
-import { parseHilo, cosineCurve, movingWindows } from '../src/tides.mjs';
+import { parseHilo, cosineCurve, movingWindows, lowWindows, meanGap } from '../src/tides.mjs';
 import { localToUtc, clock } from '../src/time.mjs';
 import { loadPlaces } from '../src/geo.mjs';
 import { computePlace } from '../src/data.mjs';
@@ -53,6 +53,17 @@ test('sun times exist in Alaska in December, and are null where the sun never ri
   assert.ok(anc.sunrise && anc.sunset && anc.sunset - anc.sunrise > 5 * 36e5);
   const utqiagvik = sunTimes(Date.UTC(2026, 11, 21, 22), 71.29, -156.79);
   assert.equal(utqiagvik.sunrise, null);
+});
+
+test('low-water windows: cut at the height limit, at opening and at closing', () => {
+  const H = 36e5;
+  const pts = [[0, 3], [1, 1], [2, -1], [3, 1], [4, 3], [5, 1], [6, 0]].map(([h, v]) => ({ t: h * H, v }));
+  const all = lowWindows(pts, 1, 0, 6 * H);
+  assert.deepEqual(all.map((w) => [w.start / H, w.end / H, w.low.v]), [[1, 3, -1], [5, 6, 0]]);
+  const cut = lowWindows(pts, 0, 1.75 * H, 2.25 * H); // open only for half an hour round the low
+  assert.deepEqual([cut[0].start / H, cut[0].end / H, cut[0].low.t / H], [1.75, 2.25, 2]);
+  assert.deepEqual(lowWindows(pts, -2, 0, 6 * H), []);
+  assert.equal(meanGap([{ o: 2, p: 1 }, { o: 1, p: 1 }]), 0.5);
 });
 
 test('NOAA high/low parsing', () => {

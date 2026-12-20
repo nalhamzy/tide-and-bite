@@ -137,3 +137,18 @@ export async function observedVsPredicted(station, begin, hours) {
   if (rows.length < 100) throw new NoData(`water level: only ${rows.length} rows for ${station}`);
   return rows;
 }
+
+/**
+ * National Weather Service alerts in force at a point: [{ event, start, end }] (UTC ms, end may be null).
+ * Returns null when the service does not answer: an alert list must never break the nightly tide build.
+ */
+export async function nwsAlerts(lat, lon) {
+  try {
+    const res = await fetch(`https://api.weather.gov/alerts/active?point=${lat},${lon}`, { headers: { 'User-Agent': APP, Accept: 'application/geo+json' }, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()).features.map(({ properties: a }) => ({ event: String(a.event), start: Date.parse(a.onset ?? a.effective), end: Date.parse(a.ends ?? a.expires) || null }));
+  } catch (e) {
+    console.warn(`NWS alerts ${lat},${lon}: ${e.message}`);
+    return null;
+  }
+}

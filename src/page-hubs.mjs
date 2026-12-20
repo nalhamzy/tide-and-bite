@@ -1,7 +1,7 @@
 // Home, state hubs, tides near me, king tides, fishing times.
 import { layout, esc, href, abs, rating, faqHtml, faqLd } from './html.mjs';
 import { clock, longDate, shortDate, monthDay, localDate } from './time.mjs';
-import { ft } from './tides.mjs';
+import { ft, meanGap } from './tides.mjs';
 import { STATES, REGIONS, stateSlug } from './geo.mjs';
 import { RATING_WORD } from './fishing.mjs';
 import { displayName, windowLine } from './page-place.mjs';
@@ -10,7 +10,7 @@ import { REGIONS as WATERS } from './page-region.mjs';
 
 // The guides searched for most (bands in the studio's keyword map), always linked from the home page.
 // Newer guides get their own short list below these, so a new page never pushes a strong one off the page.
-export const HOME_GUIDES = ['tide-pools-near-me', 'spring-tide-vs-neap-tide', 'highest-tides-in-the-us', 'slack-tide', 'la-jolla-tide-pools', 'storm-tide-vs-storm-surge',
+export const HOME_GUIDES = ['tide-pools-near-me', 'fitzgerald-marine-reserve', 'spring-tide-vs-neap-tide', 'highest-tides-in-the-us', 'slack-tide', 'la-jolla-tide-pools', 'storm-tide-vs-storm-surge',
   'tide-level', 'ebb-and-flood-tide', 'what-causes-tides', 'clamming-tides'];
 
 const POPULAR = ['SC/myrtle-beach', 'NC/outer-banks', 'MD/ocean-city', 'MA/cape-cod', 'TX/galveston', 'FL/st-petersburg', 'FL/destin', 'CA/san-diego',
@@ -109,7 +109,13 @@ export function nearMePage({ built }) {
   });
 }
 
-export function kingTidesPage({ datas, dupNames, built }) {
+/** '2026–27' in a fall or winter window that crosses into the new year, else the year of the window's first day. */
+const kingSeason = (day) => {
+  const y = +day.slice(0, 4), m = +day.slice(5, 7);
+  return m >= 9 ? `${y}–${String(y + 1).slice(2)}` : m <= 3 ? `${y - 1}–${String(y).slice(2)}` : String(y);
+};
+
+export function kingTidesPage({ datas, dupNames, built, levelsRaw = new Map() }) {
   const all = [...datas.values()];
   const day = all[0].day;
   const ranked = all.slice().sort((a, b) => b.king.above - a.king.above).slice(0, 40);
@@ -133,6 +139,30 @@ export function kingTidesPage({ datas, dupNames, built }) {
     const top = ds.reduce((a, b) => (b.king.above > a.king.above ? b : a));
     return `<tr><td>${esc(r.name)}</td><td>${shortDate(date)}<br><span class="small muted">${n} of ${ds.length} places</span></td><td><a href="${href(top.p.path)}">${name(top)}</a>${dupNames.has(top.p.name) ? '' : `, ${top.p.state}`}<br><span class="small muted">${ft(top.king.top.v)} on ${shortDate(peakDate(top))}, +${ft(top.king.above)}</span></td></tr>`;
   }).join('');
+  // Every round of spring tides in the window: the highest tide at each place within 5 days of the new or full moon.
+  const rounds = moons.map((moon) => {
+    const peaks = all.map((d) => {
+      const highs = d.ext.filter((e) => e.type === 'H' && e.stamp.slice(0, 10) >= d.day && Math.abs(e.t - moon.t) <= 5 * 864e5);
+      const top = highs.length ? highs.reduce((a, b) => (b.v > a.v ? b : a)) : null;
+      return top && { d, top, above: top.v - d.king.meanHigherHigh };
+    }).filter(Boolean);
+    if (peaks.length < all.length / 2) return null; // the moon is at the edge of the data
+    const dates = new Map();
+    for (const x of peaks) dates.set(x.top.stamp.slice(0, 10), (dates.get(x.top.stamp.slice(0, 10)) ?? 0) + 1);
+    // The dates when most places peak: every date with at least a tenth of them.
+    const busy = [...dates].filter(([, n]) => n >= peaks.length / 10).map(([x]) => x).sort();
+    return { moon, busy, foot: peaks.filter((x) => x.above >= 1).length, best: peaks.reduce((a, b) => (b.above > a.above ? b : a)), atPeak: peaks.filter((x) => x.top.t === x.d.king.top.t).length };
+  }).filter(Boolean);
+  const main = rounds.reduce((a, b) => (b.atPeak > a.atPeak ? b : a));
+  const dateSpan = (b) => (b.length > 1 ? `${shortDate(b[0])} to ${shortDate(b.at(-1))}` : shortDate(b[0]));
+  const roundRows = rounds.map((x) => `<tr><td><b>${dateSpan(x.busy)}</b><br><span class="small muted">${x.moon.name.toLowerCase()} ${shortDate(localDate(x.moon.t, 'America/New_York'))}</span></td><td>${x.foot} of ${all.length}</td><td><a href="${href(x.best.d.p.path)}">${name(x.best.d)}</a>${dupNames.has(x.best.d.p.name) ? '' : `, ${x.best.d.p.state}`}<br><span class="small muted">${ft(x.best.top.v)} on ${shortDate(x.best.top.stamp.slice(0, 10))}, +${ft(x.best.above)}</span></td></tr>`).join('');
+  // How far the real water ran from the tide table over the last 7 days, at the gauges the tide-level guide fetches.
+  const gaps = [...levelsRaw].filter(([, rows]) => rows?.length).map(([id, rows]) => ({ d: all.find((x) => x.p.station.id === id), gap: meanGap(rows) })).filter((x) => x.d).sort((a, b) => b.gap - a.gap);
+  const sgn = (v) => (Math.abs(v) < 0.05 ? '0.0 ft' : `${v > 0 ? '+' : ''}${ft(v)}`);
+  const gapBlock = gaps.length < 5 ? '' : `<h2>Is the water running higher than the tide table?</h2>
+<p>The heights on this page are predictions of the tide alone. Over the last 7 days the real water stood above NOAA’s prediction, on average, at <b>${gaps.filter((x) => x.gap > 0.05).length} of ${gaps.length}</b> gauges we checked. Add the gap at the gauge nearest you for a rough idea of what a king tide could really reach if the water stays that high:</p>
+<table><thead><tr><th>NOAA gauge</th><th>Average gap, 7 days</th><th>Highest predicted, 60 days</th></tr></thead><tbody>${gaps.map((x) => `<tr><td><a href="${href(x.d.p.path)}">${name(x.d)}</a>${dupNames.has(x.d.p.name) ? '' : `, ${x.d.p.state}`}</td><td><b>${sgn(x.gap)}</b></td><td>${ft(x.d.king.top.v)}<br><span class="small muted">${shortDate(peakDate(x.d))}</span></td></tr>`).join('')}</tbody></table>
+<p class="small muted">Measured minus predicted water level, every 6 minutes for the 7 days before this page was built. NOAA’s readings are preliminary. Wind and storms change the gap from day to day. More on this: <a href="${href('/guides/tide-level/')}">predicted vs real tide level</a>.</p>`;
   const aboves = all.map((d) => d.king.above).sort((a, b) => a - b);
   const median = aboves[Math.floor(aboves.length / 2)];
   const first = ranked[0];
@@ -140,7 +170,7 @@ export function kingTidesPage({ datas, dupNames, built }) {
 
   const qa = [
     ['What is a king tide?', 'NOAA calls "king tide" a popular, non-scientific term for an exceptionally high tide. The biggest ones are perigean spring tides: they come when the moon is new or full and at its closest to the Earth in the same few days.'],
-    ['When is the next king tide?', `In the next 60 days, the date with the most of our ${all.length} places at their highest predicted tide is ${longDate(topDates[0][0])} (${topDates[0][1]} places). The highest tide above normal is at ${displayName(first.p, dupNames)}, ${first.p.state}: ${ft(first.king.top.v)} on ${shortDate(peakDate(first))}. Every place page shows its own peak.`],
+    ['When is the next king tide?', `The next big round peaks ${dateSpan(main.busy)}, around the ${main.moon.name.toLowerCase()}. In the next 60 days, the date with the most of our ${all.length} places at their highest predicted tide is ${longDate(topDates[0][0])} (${topDates[0][1]} places). The highest tide above normal is at ${displayName(first.p, dupNames)}, ${first.p.state}: ${ft(first.king.top.v)} on ${shortDate(peakDate(first))}. Every place page shows its own peak.`],
     ['How often do king tides happen?', 'NOAA says perigean spring tides typically happen 6 to 8 times a year. Some places also see their highest tides in particular seasons.'],
     ['How much higher is a king tide?', `NOAA says high tides at a perigean spring tide can be more than a foot higher than at an apogean spring tide, and 3 feet or more higher in Anchorage. Across our ${all.length} places, the median 60-day peak stands ${ft(median)} above that place’s usual daily high.`],
     ['Do king tides cause flooding?', 'Not always. NOAA says that with seasonal changes and rising sea level they can cause minor high tide flooding in low-lying areas, while major coastal flooding usually comes from strong onshore winds and storms. A storm that hits during a king tide can flood far worse.'],
@@ -148,9 +178,13 @@ export function kingTidesPage({ datas, dupNames, built }) {
   ];
 
   const body = `
-<h1>King Tides: Highest Predicted Tides, Next 60 Days</h1>
+<h1>King Tides ${kingSeason(day)}: Dates and the Highest Tides Ahead</h1>
 <p class="muted">${longDate(day)} to ${longDate(new Date(from + 60 * 864e5).toISOString().slice(0, 10))} · ${all.length} places · rebuilt every night</p>
 <p>A king tide is simply an unusually high tide. The biggest come when the moon is new or full and close to the Earth at the same time. Below are the dates when the most places reach their highest predicted tide, the peak in each region, and the 40 places whose highest predicted tide stands furthest above their own usual daily high in the next 60 days, all from NOAA predictions.</p>
+<p class="note"><b>The biggest round: ${dateSpan(main.busy)}.</b> ${main.atPeak} of our ${all.length} places reach their highest predicted tide of the next 60 days around this ${main.moon.name.toLowerCase()}, and at ${main.foot} of them it is a foot or more above their usual daily high.</p>
+<h2>King tide dates this season</h2>
+<table><thead><tr><th>When most places peak</th><th>Places 1 ft+ above usual</th><th>Biggest above usual</th></tr></thead><tbody>${roundRows}</tbody></table>
+<p class="small muted">One line for each new and full moon in the window: the highest predicted tide at each of our ${all.length} places within 5 days of it. A round where few or no places reach 1 ft above usual is an ordinary spring tide, not a king tide. Find your own beach’s date and time on its page: <a href="${href('/tides-near-me/')}">tides near me</a>.</p>
 <h2>Dates with the most places at their peak</h2>
 <ul class="places">${topDates.map(([date, n]) => `<li><span>${longDate(date)}</span><span class="r">${n} places</span></li>`).join('')}</ul>
 <p class="small muted">${moons.map((p) => `${p.name} ${shortDate(localDate(p.t, 'America/New_York'))}`).join(' · ')} (US Eastern dates). Spring tides, and most king tides, follow the new and full moon by a day or two.</p>
@@ -159,8 +193,9 @@ export function kingTidesPage({ datas, dupNames, built }) {
 <h2>Top 40 king tides</h2>
 <table><thead><tr><th class="num">#</th><th>Place</th><th>When</th><th class="num">Height</th><th class="num">Above usual</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="small muted">"Above usual" = the peak minus the average of each day's higher high tide at that station over the same 60 days. Heights in feet above MLLW. These are astronomical predictions: onshore wind, low air pressure and storm surge can add more, and flooding depends on local ground height. Not for navigation.</p>
+${gapBlock}
 <h2>What is a king tide?</h2>
-<p>NOAA calls “king tide” a popular, non-scientific term for exceptionally high tides. Higher-than-normal tides come around a new or full moon, when the sun and moon pull in line (<a href="${href('/guides/spring-tide-vs-neap-tide/')}">spring tides</a>), and when the moon is at perigee, its closest to the Earth. When both happen together, scientists call it a <b>perigean spring tide</b>. NOAA says these typically happen 6 to 8 times a year, and that their high tides can be more than a foot higher than at an apogean spring tide, when the moon is farthest away; in Anchorage, 3 feet or more. The same days bring the lowest low tides, which is why they are also the best days for <a href="${href('/guides/tide-pools-near-me/')}">tide pooling</a> and <a href="${href('/guides/clamming-tides/')}">clamming</a>.</p>
+<p>NOAA calls “king tide” a popular, non-scientific term for exceptionally high tides. Higher-than-normal tides come around a new or full moon, when the sun and moon pull in line (<a href="${href('/guides/spring-tide-vs-neap-tide/')}">spring tides</a>), and when the moon is at perigee, its closest to the Earth. When both happen together, scientists call it a <b>perigean spring tide</b>. NOAA says these typically happen 6 to 8 times a year, and that their high tides can be more than a foot higher than at an apogean spring tide, when the moon is farthest away; in Anchorage, 3 feet or more. The same days bring the lowest low tides, which is why they are also the best days for <a href="${href('/guides/minus-tide/')}">minus tides</a>, <a href="${href('/guides/tide-pools-near-me/')}">tide pooling</a> and <a href="${href('/guides/clamming-tides/')}">clamming</a>.</p>
 <h2>Will a king tide flood my street?</h2>
 <p>Usually not on its own. NOAA says perigean spring tides don’t always flood the coast, but together with seasonal changes and rising sea level they can cause minor “high tide flooding” in low-lying areas. Major coastal flooding typically comes from strong onshore winds and storm pressure changes, and a storm that arrives during a king tide can flood far worse than either alone (see <a href="${href('/guides/storm-tide-vs-storm-surge/')}">storm tide vs storm surge</a>). For the places with the biggest everyday tides, see <a href="${href('/guides/highest-tides-in-the-us/')}">the highest tides in the US</a>. For flood forecasts, check NOAA’s monthly high tide flooding outlook and your local National Weather Service office, not a tide table.</p>
 <h2>See and photograph king tides</h2>
@@ -170,8 +205,8 @@ ${faqHtml(qa)}
 <h2>Sources</h2>
 <ul class="list small"><li><a href="https://oceanservice.noaa.gov/facts/kingtide.html" rel="noopener">NOAA Ocean Service: What is a king tide?</a></li><li><a href="https://oceanservice.noaa.gov/facts/perigean-spring-tide.html" rel="noopener">NOAA Ocean Service: What is a perigean spring tide?</a></li><li><a href="https://tidesandcurrents.noaa.gov/high-tide-flooding/monthly-outlook.html" rel="noopener">NOAA: monthly high tide flooding outlook</a></li><li><a href="https://waseagrant.uw.edu/our-programs/coastal-hazards-climate-resilience/king-tides/" rel="noopener">Washington Sea Grant: king tides program</a></li><li><a href="https://www.coastal.ca.gov/kingtides/" rel="noopener">California Coastal Commission: California King Tides Project</a></li><li><a href="https://tidesandcurrents.noaa.gov/" rel="noopener">NOAA tide predictions (CO-OPS)</a></li></ul>`;
   return layout({
-    title: 'King Tides: Highest Predicted Tides, Next 60 Days',
-    description: `The highest predicted tides at ${all.length} US places over the next 60 days, ranked by how far they rise above normal. Peak date: ${longDate(topDates[0][0])}. From NOAA.`,
+    title: `King Tides ${kingSeason(day)}: Dates & Highest Tides`,
+    description: `King tide dates for the next 60 days at ${all.length} US places. Biggest round: ${dateSpan(main.busy)}. Heights, times and the real water level, from NOAA.`,
     path: '/king-tides/', body, built, crumbs: [['Home', '/'], ['King tides', '/king-tides/']],
     jsonld: [faqLd(qa)],
   });

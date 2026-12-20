@@ -14,10 +14,12 @@
 //   stations?: [ids]               extra NOAA stations to fetch; read them with k.station(id, zone)
 //   currents?: [ids]               NOAA tidal current stations to fetch; read them with k.current(id, zone)
 //   levels?: [ids]                 NOAA water-level gauges: observed vs predicted for the last 7 days, k.level(id)
+//   curves?: [ids]                 NOAA reference stations: 30-minute predictions for the next 30 days, k.curve(id, zone)
+//   alerts?: ['lat,lon']           National Weather Service alerts in force at build time, k.alerts('lat,lon') (null = no answer)
 import { readdirSync } from 'node:fs';
 import { layout, esc, href, abs, rating, faqLd, faqHtml, adSlot, TITLE_MAX, DESC_MAX } from './html.mjs';
 import { clock, shortDate, longDate, monthDay, localToUtc } from './time.mjs';
-import { ft, parseHilo } from './tides.mjs';
+import { ft, parseHilo, parseCurve } from './tides.mjs';
 import { RATING_WORD } from './fishing.mjs';
 import { displayName, windowLine } from './page-place.mjs';
 import { SITE } from './config.mjs';
@@ -58,7 +60,7 @@ function placeTable(ds, dupNames, { lows = true } = {}) {
 }
 
 /** Helpers handed to every guide's live(), sections() and faq(). */
-function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = new Map(), levelsRaw = new Map() }) {
+function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = new Map(), levelsRaw = new Map(), curvesRaw = new Map(), alertsRaw = new Map() }) {
   const all = [...datas.values()];
   return {
     all, datas, dupNames, built, day: all[0].day,
@@ -76,6 +78,16 @@ function kit({ datas, dupNames, built, stationsRaw = new Map(), currentsRaw = ne
     level: (id) => {
       if (!levelsRaw.has(id)) throw new Error(`water-level gauge ${id} was not fetched: list it in the guide's levels`);
       return levelsRaw.get(id);
+    },
+    /** 30-minute predicted heights of a station the guide listed in `curves`: [{ t, v }], or null if NOAA had none tonight. */
+    curve: (id, zone) => {
+      if (!curvesRaw.has(id)) throw new Error(`curve ${id} was not fetched: list it in the guide's curves`);
+      return curvesRaw.get(id) && parseCurve(curvesRaw.get(id), zone);
+    },
+    /** NWS alerts in force at a point the guide listed in `alerts`, or null if the service did not answer. */
+    alerts: (at) => {
+      if (!alertsRaw.has(at)) throw new Error(`alerts ${at} were not fetched: list the point in the guide's alerts`);
+      return alertsRaw.get(at);
     },
     /** Max flood / max ebb / slack rows of a current station the guide listed in `currents`: [{ t, stamp, type, knots }]. */
     current: (id, zone) => {
