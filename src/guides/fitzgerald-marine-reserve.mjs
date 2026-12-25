@@ -12,12 +12,17 @@
 // gauge (the county warns the ocean runs above the tide tables this winter) and NWS alerts in force at build time.
 // Hours, closure, regulations, reservations, trails and El Niño pages re-read on 2026-12-20 (county) and the Friends' FAQ.
 // Google Search Console 2026-12-20: shown for "fitzgerald tide pools" at 10.
+// 2026-12-25: added the plain tide chart (today + 14 days of NOAA highs and lows). Search Console, 28 days: 48
+// impressions, 0 clicks, position 9.2; top query "fitzgerald marine reserve tide chart", also "low tide fitzgerald
+// marine reserve". Google showed the Friends' low-tide page, tides.net, NOAA and thetidewindow.com for it, and this
+// page had visiting hours but no chart. Closure and hours pages re-read on 2026-12-25.
 import { sunTimes } from '../astro.mjs';
 import { addDays, localDate, localToUtc } from '../time.mjs';
 import { cosineCurve, lowWindows, meanGap } from '../tides.mjs';
 
 const DAYS = 30;
 const MAX = 1.0; // ft; Friends of Fitzgerald Marine Reserve: "1' or less"
+const CHART_DAYS = 14; // rows in the high/low table
 const MIN_MS = 45 * 6e4; // shorter visits are not worth the walk round to the stairs
 const STATION = '9414131'; // Pillar Point Harbor, Half Moon Bay: a NOAA reference station with its own predictions
 const GAUGE = '9414290'; // San Francisco: the nearest NOAA gauge that measures the real water level
@@ -74,6 +79,38 @@ function weekGap(k) {
   return rows?.length ? meanGap(rows) : null;
 }
 
+/** NOAA's highs and lows for one local day. */
+const dayExt = (d, date) => d.ext.filter((e) => e.stamp.startsWith(date));
+
+/** '3:42 am (2.8 ft) and 4:54 pm (−1.9 ft)' */
+const sayExt = (k, xs, zone) => xs.map((e) => `${k.clock(e.t, zone)} (${k.ft(e.v)})`).join(' and ');
+
+/** One sentence with today's tides, used in the chart block and the FAQ. */
+function todayLine(k, d) {
+  const xs = dayExt(d, d.day);
+  const say = (type, word) => { const l = xs.filter((e) => e.type === type); return l.length ? `${word} tide is at ${sayExt(k, l, d.p.zone)}` : `there is no ${word} tide`; };
+  return `On ${k.longDate(d.day)}, ${say('L', 'low')}; ${say('H', 'high')}.`;
+}
+
+/** Every NOAA high and low for the next CHART_DAYS days. */
+function tideTable(k, d) {
+  const { zone, lat, lon } = d.p;
+  const cell = (xs) => xs.map((e) => {
+    const t = `${k.clock(e.t, zone)} <span class="small">${k.ft(e.v)}</span>`;
+    return `<span style="white-space:nowrap">${e.type === 'L' && e.v <= MAX ? `<b>${t}</b>` : t}</span>`;
+  }).join('<br>') || '–';
+  const rows = Array.from({ length: CHART_DAYS }, (_, i) => {
+    const date = addDays(d.day, i);
+    const xs = dayExt(d, date);
+    const sun = sunTimes(localToUtc(`${date} 12:00`, zone), lat, lon);
+    return `<tr><td class="d">${k.esc(k.shortDate(date)).replace(', ', '<br>')}</td><td>${cell(xs.filter((e) => e.type === 'L'))}</td><td>${cell(xs.filter((e) => e.type === 'H'))}</td><td class="ss">${k.clock(sun.sunset, zone)}</td></tr>`;
+  }).join('');
+  return `<h2 id="tide-chart">Fitzgerald Marine Reserve tide chart: today and the next two weeks</h2>
+<p>${k.esc(todayLine(k, d))}</p>
+<table class="week"><thead><tr><th>Day</th><th>Low tide</th><th>High tide</th><th class="ss">Sunset</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="small muted">Bold: low tides of ${k.ft(MAX)} or less, low enough for the pools, at any hour. Many of them are after dark or after closing time: the <a href="#when">visiting hours above</a> leave those out. Pacific time, NOAA predictions for Pillar Point Harbor, feet above MLLW.</p>`;
+}
+
 /** The alert lines: what the National Weather Service had in force for Moss Beach when the page was built. */
 function alertBox(k, zone) {
   const link = '<a href="https://forecast.weather.gov/MapClick.php?lat=37.52&amp;lon=-122.515" rel="noopener">National Weather Service forecast for Moss Beach</a>';
@@ -87,13 +124,13 @@ export default {
   slug: 'fitzgerald-marine-reserve',
   kind: 'coast',
   published: '2026-12-12',
-  updated: '2026-12-20',
+  updated: '2026-12-25',
   nav: 'Fitzgerald Marine Reserve tide pools',
-  dek: 'The days and hours when the Moss Beach tide pools are uncovered while the reserve is open, with the way round the closed ramp.',
-  title: 'Fitzgerald Marine Reserve Tide Pools: Best Low Tides',
-  description: 'The exact hours to see the Fitzgerald tide pools in Moss Beach: when the water is under 1 ft while the reserve is open, next 30 days, from NOAA.',
-  h1: 'Fitzgerald Marine Reserve tide pools: the best days and hours to go',
-  lede: 'The Fitzgerald tide pools at Moss Beach, on the San Mateo County coast north of Half Moon Bay, show themselves only when the water is at about 1 foot or lower, and the reserve is only open from 8 a.m. to a closing time that moves with the season. This page puts the two together: the hours in each of the next 30 days when the water is low enough, it is light, and the gate is open. It is worked out again every night from NOAA predictions.',
+  dek: 'Tide chart for Moss Beach, the hours when the pools are uncovered while the reserve is open, and the way round the closed ramp.',
+  title: 'Fitzgerald Marine Reserve Tide Chart & Tide Pool Hours',
+  description: 'Low and high tides at Fitzgerald Marine Reserve today and for two weeks, and the exact hours the pools are uncovered while the gate is open. From NOAA.',
+  h1: 'Fitzgerald Marine Reserve tide chart, and the best hours for the tide pools',
+  lede: 'The Fitzgerald tide pools at Moss Beach, on the San Mateo County coast north of Half Moon Bay, show themselves only when the water is at about 1 foot or lower, and the reserve is only open from 8 a.m. to a closing time that moves with the season. This page puts the two together: the hours in each of the next 30 days when the water is low enough, it is light, and the gate is open. Below that is the full tide chart for the next two weeks. Both are worked out again every night from NOAA predictions.',
   places: (p) => p.state === 'CA' && ['half-moon-bay', 'pacifica', 'san-francisco'].includes(p.slug),
   related: ['tide-pools-near-me', 'minus-tide', 'la-jolla-tide-pools', 'laguna-beach-tide-pools'],
   curves: [STATION],
@@ -121,15 +158,17 @@ export default {
     const gapLine = gap === null
       ? '<p>NOAA’s San Francisco gauge sent no readings this week, so compare the real water with the prediction on <a href="https://tidesandcurrents.noaa.gov/waterlevels.html?id=9414290" rel="noopener">its live page</a> before you go.</p>'
       : `<p><b>The real water can be higher than the table.</b> Over the last 7 days NOAA’s San Francisco gauge, the nearest one that measures the sea, read <b>${k.ft(Math.abs(gap))} ${gap >= 0 ? 'above' : 'below'}</b> the prediction on average.${k.day < '2027-04-01' ? ' San Mateo County warned in October 2026 that the ocean is running 1 to 2 feet higher than tide tables typically indicate this El Niño winter.' : ''}${high ? ` The grey line under each time shows what is left of it if the water stays ${k.ft(gap)} high. Days that keep a long grey window are the better bet.` : ''}</p>`;
-    return `<h2>When the tide pools are uncovered, next 30 days</h2>
+    return `<p>Just want the times? Go to the <a href="#tide-chart">tide chart</a>.</p>
+<h2 id="when">When the tide pools are uncovered, next 30 days</h2>
 ${next ? `<ul class="places"><li><span>Next chance</span><span class="r">${line(next)}</span></li><li><span>Lowest water</span><span class="r">${line(best)}<br>down to ${fmt(k, best.low.v)}</span></li>${weekend ? `<li><span>Best weekend day</span><span class="r">${line(weekend)}<br>down to ${fmt(k, weekend.low.v)}</span></li>` : ''}</ul>` : ''}
 ${alertBox(k, z)}
 ${gapLine}
 ${table}
-${rows.some((r) => r.noaaLow && r.noaaLow.t > r.end) ? '<p class="small muted">“Still falling”: the tide is at its lowest after closing time or sunset, so the water goes on dropping until you have to leave. Go for the last part of the window.</p>\n' : ''}<p class="small muted">The times run from when NOAA’s predicted tide drops to ${k.ft(MAX)} until it rises back above it, or the reserve closes, or the sun sets, whichever comes first; visits under 45 minutes are left out. Plan to be back at your car by closing time. Predictions are for NOAA’s Pillar Point Harbor station (${STATION}), about 3 miles south of the reserve, in feet above mean lower low water (MLLW). Worked out ${k.esc(k.longDate(k.day))}. Not for navigation. Every high and low: <a href="${k.href(hmb.p.path)}">Half Moon Bay tide chart</a>.</p>`;
+${rows.some((r) => r.noaaLow && r.noaaLow.t > r.end) ? '<p class="small muted">“Still falling”: the tide is at its lowest after closing time or sunset, so the water goes on dropping until you have to leave. Go for the last part of the window.</p>\n' : ''}<p class="small muted">The times run from when NOAA’s predicted tide drops to ${k.ft(MAX)} until it rises back above it, or the reserve closes, or the sun sets, whichever comes first; visits under 45 minutes are left out. Plan to be back at your car by closing time. Predictions are for NOAA’s Pillar Point Harbor station (${STATION}), about 3 miles south of the reserve, in feet above mean lower low water (MLLW). Worked out ${k.esc(k.longDate(k.day))}. Not for navigation. Every high and low: <a href="${k.href(hmb.p.path)}">Half Moon Bay tide chart</a>.</p>
+${tideTable(k, hmb)}`;
   },
   sections: [
-    { h: 'Getting to the pools: the ramp is closed', html: `<p>The reserve is at 200 Nevada Avenue in Moss Beach. The usual ramp from the parking lot to the pools is damaged, and San Mateo County Parks says it is closed indefinitely (notice of August 26, 2026, still up on December 20). The county’s way round:</p>
+    { h: 'Getting to the pools: the ramp is closed', html: `<p>The reserve is at 200 Nevada Avenue in Moss Beach. The usual ramp from the parking lot to the pools is damaged, and San Mateo County Parks says it is closed indefinitely (notice of August 26, 2026, still up on December 25). The county’s way round:</p>
 <ol><li>Park at the reserve lot and take the California Coastal Trail to Cypress Avenue, about 0.3 miles.</li><li>Turn right on Cypress Avenue.</li><li>Go down the Seal Cove stairs to the beach.</li></ol>
 <p>Allow time for that walk at both ends, and check the <a href="https://www.smcgov.org/parks/news/fitzgerald-marine-reserve-closures" rel="noopener">county’s closures page</a> first. Entry and parking are free, according to the Friends of Fitzgerald Marine Reserve. Restrooms and three picnic tables are near the entrance, the only place you may picnic. The Friends warn that the slippery reef and the beach stairs can be hard for small children.</p>` },
     { h: 'What tide you need, and when to arrive', html: `<p>The Friends of Fitzgerald Marine Reserve say the best time is when the tide is predicted to be 1 foot or less, and to plan on being out there from at least an hour before low tide to an hour after. On a zero or <a href="/guides/minus-tide/">minus tide</a> you may have two hours or more on each side. High waves cut that short.</p>
@@ -154,6 +193,7 @@ ${rows.some((r) => r.noaaLow && r.noaaLow.t > r.end) ? '<p class="small muted">�
     const rows = openDays(k, hmb);
     const low3 = [...rows].sort((a, b) => a.low.v - b.low.v).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
     return [
+      ['What time is low tide at Fitzgerald Marine Reserve today?', `${todayLine(k, hmb)} These are NOAA predictions for Pillar Point Harbor, about 3 miles south. The pools need 1 foot or less, in daylight, while the reserve is open.`],
       ['When is the best time to see the Fitzgerald tide pools?', low3.length ? `In the next 30 days the water gets lowest during open hours on ${low3.map((r) => `${k.shortDate(r.date)} (${span(k, r.start, r.end, z)}, down to ${fmt(k, r.low.v)})`).join('; ')}. These are NOAA predictions: check the surf forecast, because big waves or high water can spoil a good tide.` : 'When the predicted tide is 1 foot or lower while the reserve is open. There is no such time in the next 30 days.'],
       ['What tide is best for the Fitzgerald Marine Reserve?', 'A predicted tide of 1 foot or less, according to the Friends of Fitzgerald Marine Reserve. Be there from at least an hour before low tide. A minus tide uncovers more and lasts longer.'],
       ['What are the Fitzgerald Marine Reserve hours?', 'It opens at 8 a.m. every day, including holidays. San Mateo County Parks closes it at 5 p.m. from November 2 through February 2027, and as late as 8 p.m. from April through Labor Day.'],
